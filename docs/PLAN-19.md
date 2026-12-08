@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress
 - **Target File:** `js/core/refresh.js`
 - **Prerequisites:** PLAN-16, PLAN-17, PLAN-18
 
