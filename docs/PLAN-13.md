@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [/] In Progress
+- **Current Status:** [X] Completed
 - **Target File:** `js/api/nominatim.js`
 - **Prerequisites:** PLAN-08
 
@@ -31,11 +31,18 @@ export async function reverseGeocode(lat, lon, deps = {}) { /* ... */ }
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Created `js/api/nominatim.js` with `reverseGeocode(lat, lon, deps)`: GETs `reverse?lat=&lon=&format=jsonv2&zoom=14`, parses `address` into `{ displayName, locality, region, country }` (locality prefers village → hamlet → town → city → suburb), caches results 30 days under a rounded-coordinate key via cache.js, dedupes identical in-flight requests through a module-level single-flight map (1 req/s policy), and returns null on any failure without caching (caller falls back to OSM names/generated labels).
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ node --check js/api/nominatim.js
+(no output — syntax OK)
+
+$ node --input-type=module (fixture + in-memory storage test)
+r1: {"displayName":"Zwischenbäch, Tschengla, Bürserberg, Bezirk Bludenz, Vorarlberg, 6707, Österreich","locality":"Bürserberg","region":"Vorarlberg","country":"Österreich"}
+calls after 2nd: 1 (should be 1 — cache hit)
+failure result: null
+ALL OK
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** The fixture's `address` has no `town`/`city` key (rural hamlet/village hierarchy), so the locality fallback chain matters; verified `village` wins over `hamlet` per the fixture (Bürserberg over Tschengla). No live request was made to respect the 1 req/s policy during development beyond what was already done in Phase 1 research.
