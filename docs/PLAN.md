@@ -1,0 +1,228 @@
+# Master Architecture & Implementation Plan
+
+Derived from the approved `docs/SPEC.md` (Phase 1). Requirement IDs (REQ-*) refer to
+that document. This file is the master registry; each task has a dedicated
+`PLAN-<taskID>.md` spec in this directory.
+
+## 1. System-Level Architecture & Data Flow
+
+- **Global Strategy:** Build a fully static, mobile-first ski weather PWA (vanilla HTML/
+  CSS/ES-module JS, no build step, no backend) reusing Segelwetter's proven patterns
+  (i18n module trio, theme.js, pull-to-refresh, iOS install overlay, Ko-fi footer).
+  Data flow: UI screens → core domain modules (geo, stations, forecast, snow, refresh)
+  → API clients (openMeteo, geosphere, overpass, nominatim) → shared fetcher
+  (timeout/retry/backoff) → network. API responses are normalized into internal models
+  (Favorite, Station, SnowReading, ForecastDay — see SPEC §3.1), cached in
+  localStorage with per-type TTLs, and rendered through the i18n system. Favorites and
+  geo data persist long-term; weather/snow are short-term caches.
+- **Data & State Lifecycle:** Coordinate chosen (picker) → Overpass/Nominatim resort
+  identification → station detection (valley/mid/summit, elevation via OSM `ele` or
+  Open-Meteo) → favorite persisted → per-refresh: snow (SYNOP → SNOWGRID → Open-Meteo
+  fallback chain) + forecast (Open-Meteo best_match with model fallbacks) → normalized
+  readings with kind/source/timestamp → UI with staleness labels. Service worker
+  precaches the app shell; API caching is app-level only.
+- **Architectural Guardrails:**
+  - No framework, no bundler, no runtime Node/npm; npm only for `node:test` tooling.
+  - All URLs relative or via `new URL(..., import.meta.url)` (GitHub Pages subpath).
+  - OSM strings only via `textContent`, never `innerHTML`.
+  - No hardcoded user-visible strings; everything through `t(key)`.
+  - Never fabricate data: missing → localized "No data" + explanation.
+  - Overpass queries only on add/rescan, never during refresh; requests serialized.
+  - Every fetch has 8 s timeout + max 2 retries with backoff; 429 honors Retry-After.
+  - Ko-fi URL is the config value `https://ko-fi.com/florian500` (never invented).
+- **Breaking Changes & Regressions:** Greenfield project — no regressions possible;
+  highest-risk areas are iOS Safari behaviors (unverifiable here, must be documented),
+  Overpass instability (mitigated by backoff/cache), and subpath path bugs (covered by
+  dedicated tests).
+
+## 2. Project Task Registry
+
+_Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
+`[X] Completed`. When completing a task, append a one-sentence resolution summary._
+
+- [ ] **Task 01:** Project skeleton, base-path-safe assets, .nojekyll, .gitignore → Target File: `index.html`
+- [ ] **Task 02:** Design tokens with squircle corners and fallback → Target File: `css/tokens.css`
+- [ ] **Task 03:** Base and component CSS (layout, cards, buttons, dialogs, tabs) → Target File: `css/base.css`
+- [ ] **Task 04:** i18n infrastructure (t, detection, persistence, applyTranslations) → Target File: `js/i18n/i18n.js`
+- [ ] **Task 05:** German and English dictionaries → Target File: `js/i18n/de.js`
+- [ ] **Task 06:** Translation completeness test suite → Target File: `tests/i18n.test.js`
+- [ ] **Task 07:** Config module (endpoints, TTLs, thresholds, Ko-fi URL) → Target File: `js/config.js`
+- [ ] **Task 08:** Fetcher with timeout, retry, backoff, 429 handling → Target File: `js/api/fetcher.js`
+- [ ] **Task 09:** TTL cache layer over localStorage → Target File: `js/core/cache.js`
+- [ ] **Task 10:** Open-Meteo client (elevation + forecast) → Target File: `js/api/openMeteo.js`
+- [ ] **Task 11:** GeoSphere client (SNOWGRID + SYNOP + curated station list) → Target File: `js/api/geosphere.js`
+- [ ] **Task 12:** Overpass client (ski-area/station query, mirrors, backoff) → Target File: `js/api/overpass.js`
+- [ ] **Task 13:** Nominatim reverse-geocoding client → Target File: `js/api/nominatim.js`
+- [ ] **Task 14:** Resort identification and candidate clustering → Target File: `js/core/geo.js`
+- [ ] **Task 15:** Station detection algorithm (valley/mid/summit) → Target File: `js/core/stations.js`
+- [ ] **Task 16:** Forecast processing and aggregation → Target File: `js/core/forecast.js`
+- [ ] **Task 17:** Snow source selection and staleness logic → Target File: `js/core/snow.js`
+- [ ] **Task 18:** Favorites store (persistence, schema, manual corrections) → Target File: `js/core/store.js`
+- [ ] **Task 19:** Refresh orchestration (per-favorite, independent) → Target File: `js/core/refresh.js`
+- [ ] **Task 20:** Theme module (auto/light/dark, immediate system reaction) → Target File: `js/ui/theme.js`
+- [ ] **Task 21:** Favorites list screen with cards → Target File: `js/ui/favorites.js`
+- [ ] **Task 22:** Resort detail screen (station cards, forecast tabs) → Target File: `js/ui/detail.js`
+- [ ] **Task 23:** Coordinate picker with vendored Leaflet map → Target File: `js/ui/picker.js`
+- [ ] **Task 24:** Pull-to-refresh gesture → Target File: `js/ui/ptr.js`
+- [ ] **Task 25:** Dialogs (confirm resort, edit name/stations, remove) → Target File: `js/ui/dialog.js`
+- [ ] **Task 26:** App bootstrap and screen routing → Target File: `js/ui/app.js`
+- [ ] **Task 27:** PWA: manifest, icons, iOS meta tags → Target File: `manifest.webmanifest`
+- [ ] **Task 28:** Service worker with versioned app-shell cache → Target File: `sw.js`
+- [ ] **Task 29:** iOS install hint → Target File: `js/ui/iosHint.js`
+- [ ] **Task 30:** Footer, attribution/about section, Ko-fi link → Target File: `js/ui/app.js`
+- [ ] **Task 31:** Fixed test coordinate integration tests (mocked + opt-in live) → Target File: `tests/integration.test.js`
+- [ ] **Task 32:** Core domain unit tests (geo, stations, forecast, snow, store) → Target File: `tests/core.test.js`
+- [ ] **Task 33:** UI/behavior unit tests (theme, PTR, standalone, subpath, config) → Target File: `tests/ui.test.js`
+- [ ] **Task 34:** README.md (entirely German) → Target File: `README.md`
+- [ ] **Task 35:** CI workflow and GitHub Pages deployment verification → Target File: `.github/workflows/ci.yml`
+- [ ] **Task 36:** Final acceptance testing (VS Code browser, both languages/themes) → Target File: `docs/SPEC.md`
+
+## 3. Global Definition of Done (DoD)
+
+1. Every individual `PLAN-<taskID>.md` file is marked `[X] Completed` and fully documented.
+2. All automated tests execute successfully (`npm test`, mocked suite) with zero failures.
+3. No JS syntax errors (`node --check` on all app JS files); no untranslated strings.
+4. App runs from any plain static file server under a subpath; README, SPEC and plan
+   are synchronized with the real state.
+
+## 4. Consistency Audit & Recovery Protocol (Mandatory)
+
+- `PLAN.md` and all `PLAN-<taskID>.md` files are coordination and tracking artifacts.
+  They must accurately reflect the actual current state of the implementation.
+- Before any task is selected or marked `In Progress`, audit the complete plan set:
+  read `PLAN.md` and ALL `PLAN-<taskID>.md` files completely, inspect the actual
+  implementation relevant to every registered task (source code, tests, configuration,
+  build files, scripts, project metadata, documentation, comments, API documentation,
+  and any other evidence), and compare every task against that implementation.
+- Never determine task state from checkboxes or status fields alone; determine each
+  task's real state from the implementation.
+- Source of truth: the current implementation is authoritative. If plans and
+  implementation disagree, NEVER modify the implementation merely to match the plans;
+  update the plan files so they truthfully describe the implementation as it currently
+  exists. Consistency recovery is documentation/state reconciliation, NOT
+  implementation work.
+- During recovery, do NOT change the implementation. The only permitted change to
+  non-plan files is removing references to `PLAN.md`, `PLAN-<taskID>.md` files, or
+  task IDs originating from the planning system.
+- Reconcile, for every task: existence, ID, description, status, target files,
+  prerequisites/dependencies, claimed implementation work, claimed test results,
+  claimed completion state, execution-result documentation, and actual implementation
+  state. `PLAN.md` and each `PLAN-<taskID>.md` must agree with each other and with the
+  implementation.
+- Inconsistencies that MUST trigger reconciliation include: a task `Open` whose work
+  already exists; a task `Completed` whose claimed result is missing; different
+  statuses in `PLAN.md` and `PLAN-<taskID>.md`; an orphaned `PLAN-<taskID>.md`; a task
+  in `PLAN.md` without its `PLAN-<taskID>.md`; execution-result documentation that
+  contradicts the implementation; documented tests/results that do not match the
+  repository state; dependencies or target files that no longer match; more than one
+  task `In Progress`; a task `In Progress` although the implementation shows it
+  completed or not started.
+- Recover task status from repository evidence using only `[ ] Open`, `[/] In Progress`,
+  `[X] Completed`. Mark a task `Completed` only when the implementation provides
+  sufficient evidence. Never fabricate execution results, test results, terminal
+  output, implementation details, or historical actions.
+- Once ANY inconsistency is detected, stop normal plan execution and perform a GLOBAL
+  audit of `PLAN.md`, ALL `PLAN-<taskID>.md` files, and the implementation of ALL
+  registered tasks. Repair all identified inconsistencies, then run a final consistency
+  pass across the complete plan set.
+- Normal task execution resumes ONLY when `PLAN.md` <-> all `PLAN-<taskID>.md` files
+  <-> current implementation are mutually consistent.
+- Execution priority: detect plan set -> audit all plan files -> compare every task
+  against the implementation -> stop on inconsistency -> reconcile plan files without
+  changing the implementation -> re-run the consistency check -> select the next task
+  per the lifecycle -> resume execution.
+
+## 5. Task Order & Dependency Graph
+
+```mermaid
+graph TD
+  T01[T01 skeleton] --> T02[T02 tokens] --> T03[T03 base/component CSS]
+  T01 --> T04[T04 i18n infra] --> T05[T05 dictionaries] --> T06[T06 i18n tests]
+  T01 --> T07[T07 config] --> T08[T08 fetcher] --> T09[T09 cache]
+  T08 --> T10[T10 openMeteo] & T11[T11 geosphere] & T12[T12 overpass] & T13[T13 nominatim]
+  T09 --> T10
+  T12 --> T14[T14 geo identification]
+  T13 --> T14
+  T10 --> T14
+  T14 --> T15[T15 station detection]
+  T10 --> T15
+  T10 --> T16[T16 forecast processing]
+  T11 --> T17[T17 snow selection]
+  T10 --> T17
+  T09 --> T18[T18 favorites store]
+  T15 --> T19[T19 refresh orchestration]
+  T16 --> T19
+  T17 --> T19
+  T18 --> T19
+  T03 --> T20[T20 theme]
+  T05 --> T21[T21 favorites screen]
+  T19 --> T21
+  T19 --> T22[T22 detail screen]
+  T18 --> T23[T23 picker]
+  T14 --> T23
+  T21 --> T24[T24 pull-to-refresh]
+  T18 --> T25[T25 dialogs]
+  T20 --> T26[T26 app bootstrap]
+  T21 --> T26
+  T22 --> T26
+  T23 --> T26
+  T24 --> T26
+  T25 --> T26
+  T26 --> T27[T27 manifest/icons] --> T28[T28 service worker]
+  T26 --> T29[T29 iOS hint]
+  T26 --> T30[T30 footer/about/Ko-fi]
+  T15 --> T31[T31 integration tests]
+  T16 --> T31
+  T17 --> T31
+  T14 --> T32[T32 core unit tests]
+  T15 --> T32
+  T16 --> T32
+  T17 --> T32
+  T18 --> T32
+  T20 --> T33[T33 UI unit tests]
+  T24 --> T33
+  T28 --> T33
+  T31 --> T34[T34 README]
+  T32 --> T34
+  T33 --> T34
+  T34 --> T35[T35 CI/Pages]
+  T35 --> T36[T36 final acceptance]
+```
+
+## 6. Testing Strategy
+
+- Runner: Node built-in `node:test` via `npm test` (`node --test tests/`). No external
+  dependencies for the regular suite.
+- Mocked tests use recorded fixtures in `tests/fixtures/` (real API responses from
+  2026-12-08). The regular suite never touches public APIs.
+- Opt-in live integration: `SKI_LIVE_TESTS=1 npm test` runs `tests/integration.test.js`
+  live section against the fixed coordinate 47.14550/9.75989 plus the Seefeld and
+  Osttirol fixtures.
+- Dependency injection: modules accept injected `fetch`, `localStorage`, `matchMedia`,
+  and clock functions so all logic is testable without a browser.
+- Coverage per SPEC §10 checklist; traceability matrix in §7.
+
+## 7. Traceability Matrix (SPEC requirement → tasks)
+
+| Requirement | Tasks |
+|---|---|
+| REQ-TECH-01/02/03 | T01, T35 |
+| REQ-TECH-04 (Leaflet vendored) | T23 |
+| REQ-TECH-05 (subpath) | T01, T27, T28, T33 |
+| REQ-TECH-06 (security/CSP/privacy) | T01, T34 |
+| REQ-SEL-01 (map + geolocation) | T23 |
+| REQ-SEL-02/03 (identification, separation) | T12, T13, T14, T25 |
+| REQ-SEL-04 (policy, caching, no refresh queries) | T12, T14, T19 |
+| REQ-STA-01..06 (station detection) | T15, T10, T25, T32 |
+| REQ-SNOW-01..03 (snow conditions) | T11, T17, T22, T32 |
+| REQ-FC-01..06 (forecast) | T10, T16, T22, T32 |
+| REQ-UI-01..07 (UI, squircle, a11y) | T02, T03, T21, T22, T23, T25 |
+| REQ-PTR-01..03 (pull-to-refresh) | T24, T33 |
+| REQ-NET-01..03 (networking/caching) | T08, T09, T19 |
+| REQ-PWA-01..03 (PWA, iOS) | T27, T28, T29, T33 |
+| REQ-I18N-01..06 (i18n) | T04, T05, T06, T33 |
+| REQ-ATTR-01/02 (attribution, Ko-fi) | T07, T30 |
+| Test coordinate coverage | T31 |
+| README (German) | T34 |
+| CI / Pages | T35 |
+| Final QA | T36 |
