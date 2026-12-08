@@ -1,0 +1,25 @@
+{
+ "elements": [
+  {
+   "type": "node",
+   "id": 5906834169,
+   "lat": 46.9155483,
+   "lon": 12.7752516,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "bottom",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5906834898,
+   "lat": 46.9305996,
+   "lon": 12.7995671,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  }
+ ]
+}

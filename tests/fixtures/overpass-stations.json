@@ -1,0 +1,15 @@
+{
+ "elements": [
+  {
+   "type": "node",
+   "id": 334384090,
+   "lat": 47.116108,
+   "lon": 9.7318452,
+   "tags": {
+    "aerialway": "station",
+    "name": "Dorfbahn - Bergstation",
+    "public_transport": "station"
+   }
+  }
+ ]
+}

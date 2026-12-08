@@ -1,0 +1,364 @@
+{
+ "elements": [
+  {
+   "type": "node",
+   "id": 267119028,
+   "lat": 47.1943947,
+   "lon": 11.2905143,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "bottom"
+   }
+  },
+  {
+   "type": "node",
+   "id": 267119631,
+   "lat": 47.1962824,
+   "lon": 11.292046,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "bottom"
+   }
+  },
+  {
+   "type": "node",
+   "id": 275552781,
+   "lat": 47.1940698,
+   "lon": 11.3035356,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "bottom",
+    "ele": "1580",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 275552783,
+   "lat": 47.1947778,
+   "lon": 11.3165157,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "top",
+    "ele": "2039",
+    "name": "Birgitzk\u00f6pfl",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 277776582,
+   "lat": 47.2294667,
+   "lon": 11.4131987,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 277776583,
+   "lat": 47.2279671,
+   "lon": 11.4129273,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 293382166,
+   "lat": 47.2115726,
+   "lon": 11.3337052,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "top",
+    "ele": "1620",
+    "name": "Bergstation Muttereralmbahn",
+    "website": "https://www.muttereralm.info/",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 293383294,
+   "lat": 47.2224359,
+   "lon": 11.3662713,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "bottom",
+    "ele": "897",
+    "name": "Talstation Muttereralmbahn",
+    "toilets:wheelchair": "yes",
+    "website": "https://www.muttereralm.info/",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 293383989,
+   "lat": 47.2318716,
+   "lon": 11.3146048,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "bottom",
+    "ele": "897",
+    "name": "Talstation Nockspitzbahn",
+    "old_name": "G\u00f6tznerbahn"
+   }
+  },
+  {
+   "type": "node",
+   "id": 293384071,
+   "lat": 47.2119018,
+   "lon": 11.3356223,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "bottom"
+   }
+  },
+  {
+   "type": "node",
+   "id": 293384072,
+   "lat": 47.2076007,
+   "lon": 11.3287136,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "top",
+    "name": "Bergstation Pfriemesk\u00f6pfl",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 600503576,
+   "lat": 47.229466,
+   "lon": 11.307963,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 600503577,
+   "lat": 47.2326478,
+   "lon": 11.3021569,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1088031801,
+   "lat": 47.1935127,
+   "lon": 11.3033378,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1088031881,
+   "lat": 47.1976842,
+   "lon": 11.3170927,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "bottom"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1088031887,
+   "lat": 47.1917691,
+   "lon": 11.3037621,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1088031891,
+   "lat": 47.1929299,
+   "lon": 11.307,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1088031972,
+   "lat": 47.193228,
+   "lon": 11.3035898,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1088946832,
+   "lat": 47.2179842,
+   "lon": 11.3528033,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "mid",
+    "name": "Nockhof",
+    "website": "https://www.muttereralm.info/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1385177978,
+   "lat": 47.2234902,
+   "lon": 11.2712941,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1385177996,
+   "lat": 47.2276972,
+   "lon": 11.2733523,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1592470012,
+   "lat": 47.2220722,
+   "lon": 11.4267503,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "bottom",
+    "ele": "1009",
+    "name": "Patscherkofelbahn Talstation",
+    "public_transport": "station",
+    "toilets:wheelchair": "yes",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1665715434,
+   "lat": 47.2132174,
+   "lon": 11.3351144,
+   "tags": {
+    "aerialway": "station",
+    "source": "GeoImage.at"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1665715441,
+   "lat": 47.2103169,
+   "lon": 11.3296025,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3548496044,
+   "lat": 47.2214874,
+   "lon": 11.425428,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3548496045,
+   "lat": 47.2208505,
+   "lon": 11.4256928,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4131532119,
+   "lat": 47.2219203,
+   "lon": 11.3202923,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "enter",
+    "aerialway:station": "mid"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5412787549,
+   "lat": 47.2209536,
+   "lon": 11.4253747,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5412787550,
+   "lat": 47.2195208,
+   "lon": 11.4253339,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7819518039,
+   "lat": 47.2217558,
+   "lon": 11.4266114,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "bottom",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9583962631,
+   "lat": 47.1946947,
+   "lon": 11.3166545,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "top",
+    "ele": "2039",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9779285032,
+   "lat": 47.1953681,
+   "lon": 11.3021019,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:station": "bottom",
+    "construction": "yes",
+    "ele": "1558",
+    "name": "Hoadlbahn Talstation",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12922999407,
+   "lat": 47.2219203,
+   "lon": 11.3202923,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "enter",
+    "aerialway:station": "mid"
+   }
+  }
+ ]
+}
