@@ -164,6 +164,7 @@ export default {
   'dialog.save': 'Speichern',
   'dialog.delete': 'Entfernen',
   'dialog.close': 'Schließen',
+  'dialog.invalidCoords': 'Ungültige Koordinaten. Bitte Breitengrad -90 bis 90 und Längengrad -180 bis 180 eingeben.',
 
   // Errors
   'errors.network': 'Netzwerkfehler. Bitte später erneut versuchen.',

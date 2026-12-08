@@ -164,6 +164,7 @@ export default {
   'dialog.save': 'Save',
   'dialog.delete': 'Remove',
   'dialog.close': 'Close',
+  'dialog.invalidCoords': 'Invalid coordinates. Please enter latitude -90 to 90 and longitude -180 to 180.',
 
   // Errors
   'errors.network': 'Network error. Please try again later.',
