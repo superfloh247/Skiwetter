@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress
 - **Target File:** `js/ui/picker.js`
 - **Prerequisites:** PLAN-14, PLAN-18
 

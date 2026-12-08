@@ -62,7 +62,7 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 - [X] **Task 20:** Theme module (auto/light/dark, immediate system reaction) → Target File: `js/ui/theme.js` → Implemented auto/light/dark theme with persisted choice, immediate system reaction and three-state cycle.
 - [X] **Task 21:** Favorites list screen with cards → Target File: `js/ui/favorites.js` → Implemented favorites cards with per-station snow, 24/72 h fresh snow, summary, reorder buttons and empty state; added missing snowgrid source key.
 - [X] **Task 22:** Resort detail screen (station cards, forecast tabs) → Target File: `js/ui/detail.js` → Implemented detail screen with station cards and per-elevation forecast tabs/table in DE and EN.
-- [ ] **Task 23:** Coordinate picker with vendored Leaflet map → Target File: `js/ui/picker.js`
+- [/] **Task 23:** Coordinate picker with vendored Leaflet map → Target File: `js/ui/picker.js`
 - [ ] **Task 24:** Pull-to-refresh gesture → Target File: `js/ui/ptr.js`
 - [ ] **Task 25:** Dialogs (confirm resort, edit name/stations, remove) → Target File: `js/ui/dialog.js`
 - [ ] **Task 26:** App bootstrap and screen routing → Target File: `js/ui/app.js`
