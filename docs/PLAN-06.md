@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [X] Completed
 - **Target File:** `tests/i18n.test.js`
 - **Prerequisites:** PLAN-05
 
@@ -40,11 +40,24 @@ test('no unused keys', () => { /* ... */ });
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Created `tests/i18n.test.js` with five `node:test` cases: (1) de/en key-set identity, (2) no empty/whitespace-only values, (3) unused-key check implemented as a warning-level assertion per the plan (reports unreferenced keys via console.warn without failing, because keys are consumed dynamically and UI modules referencing them are added in later tasks), (4) heuristic scan of all `js/**/*.js` + `sw.js` for literal strings assigned to `textContent`/`innerHTML`, (5) `index.html` text-node scan (comments, script/style and `<title>` stripped; document title is set at runtime via i18n). Also fixed `package.json` test script from `node --test tests/` (fails on Node 24: directory arg treated as module) to `node --test tests/*.test.js`.
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ npm test
+i18n: 149 key(s) not yet referenced in app sources
+ℹ tests 5
+ℹ pass 5
+ℹ fail 0
+
+--- negative check: removed 'app.tagline' from en.js ---
+ℹ tests 5
+ℹ pass 4
+ℹ fail 1
+--- restored ---
+ℹ tests 5
+ℹ pass 5
+ℹ fail 0
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** `node --test tests/` breaks on Node 24 (MODULE_NOT_FOUND); glob pattern used instead. The unused-key check initially failed because no UI module references keys yet; converted to the plan's warning-level assertion. The `<title>Skiwetter</title>` literal in index.html is excluded from the text-node scan since the title is replaced at runtime by the i18n bootstrap.
