@@ -49,7 +49,8 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 - [X] **Task 07:** Config module (endpoints, TTLs, thresholds, Ko-fi URL) -> Resolved: js/config.js created with frozen CONFIG (endpoints, TTLs, thresholds, exact Ko-fi URL, appVersion); syntax and freeze checks pass. → Target File: `js/config.js`
 - [X] **Task 08:** Fetcher with timeout, retry, backoff, 429 handling -> Resolved: js/api/fetcher.js created with AbortController timeout, typed errors, exponential backoff with jitter and Retry-After handling; injectable deps; syntax check passes. → Target File: `js/api/fetcher.js`
 - [X] **Task 09:** TTL cache layer over localStorage -> Resolved: js/core/cache.js created with versioned schema, fresh/stale reads and quota-resilient writes; smoke test confirms fresh hit, expiry miss and stale retrieval. → Target File: `js/core/cache.js`
-- [/] **Task 10:** Open-Meteo client (elevation + forecast) → Target File: `js/api/openMeteo.js`
+- [X] **Task 10:** Open-Meteo client (elevation + forecast) -> Resolved: js/api/openMeteo.js created with cached elevation lookup, model fallback chain and normalized forecast model; verified against the recorded best_match fixture (7 daily, hourly cm snowfall). → Target File: `js/api/openMeteo.js`
+- [/] **Task 11:** GeoSphere client (SNOWGRID + SYNOP + curated station list) → Target File: `js/api/geosphere.js`
 - [ ] **Task 08:** Fetcher with timeout, retry, backoff, 429 handling → Target File: `js/api/fetcher.js`
 - [ ] **Task 09:** TTL cache layer over localStorage → Target File: `js/core/cache.js`
 - [ ] **Task 10:** Open-Meteo client (elevation + forecast) → Target File: `js/api/openMeteo.js`

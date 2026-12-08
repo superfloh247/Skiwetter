@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [X] Completed
 - **Target File:** `js/api/openMeteo.js`
 - **Prerequisites:** PLAN-08
 
@@ -34,11 +34,16 @@ export async function fetchForecast(params, deps = {}) { /* ... */ }
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Created `js/api/openMeteo.js` with `fetchElevation(lat, lon, deps)` (30-day cache keyed on coords rounded to 3 decimals, takes first array element per the verified response shape) and `fetchForecast({lat, lon, elevation, days}, deps)` building the URL with hourly `temperature_2m,snowfall,snowfall_height,freezing_level_height,weather_code,snow_depth`, daily `temperature_2m_min,temperature_2m_max,snowfall_sum`, `timezone=auto`, `forecast_days`, `elevation` (rounded, omitted when not finite) and `models` parameter; tries `best_match` → `icon_d2` → `icon_eu` and throws only after all fail. `normalizeForecast(raw)` maps to the internal model (`snowfallCm` kept in cm, `snowDepthM` kept in m for downstream conversion, hourly local ISO times). Invalid params (`snowfall_cm`, daily freezing level) are never requested.
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ node --check js/api/openMeteo.js
+(no errors)
+$ node --input-type=module -e "…normalize fixture…"
+timezone: Europe/Vienna hourly: 24 daily: 7
+daily[0]: {"date":"2026-12-08","tMin":-2.9,"tMax":1.7,"snowfallSumCm":0}
+hourly[0]: {"time":"2026-12-08T00:00","temperature":-0.2,"snowfallCm":0,"snowfallHeightM":1160,"freezingLevelM":2190,"weatherCode":0,"snowDepthM":0.05}
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** The recorded best_match fixture contains 24 hourly entries (short recording window); normalization handles arbitrary lengths. Full mocked test scheduled in the core test task.
