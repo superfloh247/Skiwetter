@@ -63,7 +63,7 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 - [X] **Task 21:** Favorites list screen with cards → Target File: `js/ui/favorites.js` → Implemented favorites cards with per-station snow, 24/72 h fresh snow, summary, reorder buttons and empty state; added missing snowgrid source key.
 - [X] **Task 22:** Resort detail screen (station cards, forecast tabs) → Target File: `js/ui/detail.js` → Implemented detail screen with station cards and per-elevation forecast tabs/table in DE and EN.
 - [X] **Task 23:** Coordinate picker with vendored Leaflet map → Target File: `js/ui/picker.js` -> Leaflet 1.9.4 vendored; picker sheet with map, marker, geolocation and cleanup implemented and smoke-tested
-- [/] **Task 24:** Pull-to-refresh gesture → Target File: `js/ui/ptr.js`
+- [X] **Task 24:** Pull-to-refresh gesture → Target File: `js/ui/ptr.js` -> Touch-based PTR with threshold, velocity guard, in-flight guard and reduced-motion support implemented and smoke-tested
 - [ ] **Task 25:** Dialogs (confirm resort, edit name/stations, remove) → Target File: `js/ui/dialog.js`
 - [ ] **Task 26:** App bootstrap and screen routing → Target File: `js/ui/app.js`
 - [ ] **Task 27:** PWA: manifest, icons, iOS meta tags → Target File: `manifest.webmanifest`
