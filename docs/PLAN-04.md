@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [X] Completed
 - **Target File:** `js/i18n/i18n.js`
 - **Prerequisites:** PLAN-01
 
@@ -39,11 +39,12 @@ export function applyTranslations(root) { /* ... */ }
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Created `js/i18n/i18n.js` following the Segelwetter pattern with injectable dependencies. Exports: `STORAGE_KEY = 'ski-lang'`, `SUPPORTED_LANGUAGES`, `DEFAULT_LANGUAGE`, `detectLanguage(navLang)` (German-prefixed → 'de', else 'en'), `initI18n({storage, navigator, document, dictionaries})` (persisted selection overrides detection; otherwise detection runs and is persisted; sets `<html lang>`), `setLanguage(lang)` (persists, updates `<html lang>`, dispatches `languageChanged` CustomEvent on document for reload-free re-render), `getLanguage()`, `t(key, params)` with `{param}` interpolation via `replaceAll` and console.warn + key-return on missing keys, `applyTranslations(root)` handling `data-i18n`/`data-i18n-aria`/`data-i18n-title`, and `registerDictionaries(dicts)`. All storage access is wrapped in try/catch for private-mode resilience.
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ node --check js/i18n/i18n.js
+OK
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** None. Behavioral coverage (detection, persistence override, interpolation, event dispatch) is deferred to the dedicated test tasks as specified.

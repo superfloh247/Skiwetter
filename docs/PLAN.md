@@ -43,11 +43,8 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 - [X] **Task 01:** Project skeleton, base-path-safe assets, .nojekyll, .gitignore -> Resolved: directory skeleton, CSP-protected index.html with pre-paint theme bootstrap, .nojekyll, package.json and extended .gitignore created; all acceptance checks pass. → Target File: `index.html`
 - [X] **Task 02:** Design tokens with squircle corners and fallback -> Resolved: css/tokens.css created with radii, spacing, typography, light/dark palettes, elevation, safe-area and motion tokens; squircle via @supports with plain border-radius fallback. → Target File: `css/tokens.css`
 - [X] **Task 03:** Base and component CSS -> Resolved: base.css (reset, safe-area body layout, focus-visible, reduced-motion), components.css (all component classes with token radii + corner-shape) and app.css (mobile-first screens, favorites grid 1→2 columns, tabs pattern) created; all acceptance checks pass. → Target File: `css/base.css`
-- [/] **Task 04:** i18n infrastructure → Target File: `js/i18n/i18n.js`
-- [ ] **Task 02:** Design tokens with squircle corners and fallback → Target File: `css/tokens.css`
-- [ ] **Task 03:** Base and component CSS (layout, cards, buttons, dialogs, tabs) → Target File: `css/base.css`
-- [ ] **Task 04:** i18n infrastructure (t, detection, persistence, applyTranslations) → Target File: `js/i18n/i18n.js`
-- [ ] **Task 05:** German and English dictionaries → Target File: `js/i18n/de.js`
+- [X] **Task 04:** i18n infrastructure -> Resolved: js/i18n/i18n.js created with detection, persistence override, interpolation, languageChanged event and data-attribute translation; syntax check passes. → Target File: `js/i18n/i18n.js`
+- [/] **Task 05:** German and English dictionaries → Target File: `js/i18n/de.js`
 - [ ] **Task 06:** Translation completeness test suite → Target File: `tests/i18n.test.js`
 - [ ] **Task 07:** Config module (endpoints, TTLs, thresholds, Ko-fi URL) → Target File: `js/config.js`
 - [ ] **Task 08:** Fetcher with timeout, retry, backoff, 429 handling → Target File: `js/api/fetcher.js`
