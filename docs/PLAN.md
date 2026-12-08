@@ -55,7 +55,7 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 - [X] **Task 13:** Nominatim reverse-geocoding client -> Resolved: js/api/nominatim.js created with 30-day cache, single-flight dedupe and null-on-failure; fixture parse, cache hit and failure path verified. → Target File: `js/api/nominatim.js`
 - [X] **Task 14:** Resort identification and candidate clustering → Target File: `js/core/geo.js` → Implemented identifyResort with union-find clustering, scoring, ambiguity detection and 30-day cache; verified against all fixtures
 - [X] **Task 15:** Station detection algorithm (valley/mid/summit) → Target File: `js/core/stations.js` → Implemented detectStations with terminal detection, elevation resolution, valley/summit/mid selection and gap reporting; verified against fixtures
-- [/] **Task 16:** Forecast processing and aggregation → Target File: `js/core/forecast.js`
+- [X] **Task 16:** Forecast processing and aggregation → Target File: `js/core/forecast.js` → Implemented processForecast with hourly-authoritative snowfall sums, freezing-level medians, severity-based morning/afternoon icons and 24/72 h fresh-snow windows; verified against fixture
 - [ ] **Task 17:** Snow source selection and staleness logic → Target File: `js/core/snow.js`
 - [ ] **Task 18:** Favorites store (persistence, schema, manual corrections) → Target File: `js/core/store.js`
 - [ ] **Task 19:** Refresh orchestration (per-favorite, independent) → Target File: `js/core/refresh.js`
