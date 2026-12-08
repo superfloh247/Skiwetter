@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress
 - **Target File:** `js/core/geo.js`
 - **Prerequisites:** PLAN-10, PLAN-12, PLAN-13
 
