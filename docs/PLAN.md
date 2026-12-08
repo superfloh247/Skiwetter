@@ -59,7 +59,7 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 - [X] **Task 17:** Snow source selection and staleness logic → Target File: `js/core/snow.js` → Implemented SYNOP→SNOWGRID→Open-Meteo priority chain with per-source caching, staleness flags and injectable clock; all mocked scenarios pass.
 - [X] **Task 18:** Favorites store (persistence, schema, manual corrections) → Target File: `js/core/store.js` → Implemented versioned favorites persistence with corrupt-data recovery, rename/reorder/station-edit mutations and best-effort persistent storage request.
 - [X] **Task 19:** Refresh orchestration (per-favorite, independent) → Target File: `js/core/refresh.js` → Implemented per-favorite serialized forecast+snow refresh with parallel favorites, in-flight guard and per-station error recording.
-- [ ] **Task 20:** Theme module (auto/light/dark, immediate system reaction) → Target File: `js/ui/theme.js`
+- [/] **Task 20:** Theme module (auto/light/dark, immediate system reaction) → Target File: `js/ui/theme.js`
 - [ ] **Task 21:** Favorites list screen with cards → Target File: `js/ui/favorites.js`
 - [ ] **Task 22:** Resort detail screen (station cards, forecast tabs) → Target File: `js/ui/detail.js`
 - [ ] **Task 23:** Coordinate picker with vendored Leaflet map → Target File: `js/ui/picker.js`
