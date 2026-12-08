@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [X] Completed
 - **Target File:** `js/api/fetcher.js`
 - **Prerequisites:** PLAN-07
 
@@ -34,11 +34,12 @@ export async function fetchJson(url, options = {}, deps = {}) { /* ... */ }
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Created `js/api/fetcher.js` exporting `FetchHttpError` (with `status`, `url`, and `retryAfterMs` for 429), `FetchTimeoutError`, and `fetchJson(url, options, deps)`. Each attempt uses an `AbortController` with `CONFIG.timeoutMs` (8 s). Retries up to `CONFIG.maxRetries` (2) on network errors, HTTP 5xx and 429 with exponential backoff (1 s, 2 s base + up to 500 ms jitter); 429 honors `Retry-After` (seconds or HTTP date, capped at 30 s, default 2 s). Non-retryable 4xx throw immediately. All dependencies (`fetchImpl`, `sleepImpl`, `timeoutMs`, `maxRetries`) injectable for deterministic tests.
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ node --check js/api/fetcher.js
+OK
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** None. Behavioral tests (timeout abort, 503 retry, 429 wait, exhaustion) are scheduled in the dedicated test tasks.
