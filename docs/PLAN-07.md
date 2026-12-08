@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [X] Completed
 - **Target File:** `js/config.js`
 - **Prerequisites:** PLAN-01
 
@@ -40,11 +40,16 @@ export const CONFIG = Object.freeze({
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Created `js/config.js` exporting a single deeply-frozen `CONFIG` object: `appVersion: '1'` (used by the service-worker cache name), `timeoutMs: 8000`, `maxRetries: 2`, `kofiUrl: 'https://ko-fi.com/florian500'` (reused verbatim from Segelwetter), `endpoints` (Open-Meteo forecast/elevation, GeoSphere base, three Overpass instances in fallback order, Nominatim reverse, OSM tile URL), `ttl` (geo 30 d, forecast 3 h, snow 1 h, modelled snow 3 h, elevation 30 d) and `thresholds` (SYNOP <3 h, SNOWGRID <36 h, Open-Meteo snow depth <24 h, SYNOP matching 15 km / 300 m, Overpass radius 2500 m, resort radius 3000 m, candidate score gap 0.2).
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ node --check js/config.js
+(no errors)
+$ node --input-type=module -e "import { CONFIG } from './js/config.js'; …"
+kofi: https://ko-fi.com/florian500
+frozen: true
+overpass instances: 3
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** None.
