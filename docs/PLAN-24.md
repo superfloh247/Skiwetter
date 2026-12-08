@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress
 - **Target File:** `js/ui/ptr.js`
 - **Prerequisites:** PLAN-21
 
