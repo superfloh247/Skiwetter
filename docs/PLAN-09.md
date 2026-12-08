@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [X] Completed
 - **Target File:** `js/core/cache.js`
 - **Prerequisites:** PLAN-07
 
@@ -34,11 +34,16 @@ export function cacheGetStale(key, deps = {}) { /* ... */ }
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Created `js/core/cache.js` with `CACHE_PREFIX = 'ski-cache-'`, a versioned schema marker (`ski-cache-version` = '1', mismatch clears all cache entries for bulk invalidation on app upgrade), `cacheSet(key, value, ttlMs, deps)` storing `{v, t, ttl}` JSON, `cacheGet(key, deps)` returning `{value, cachedAt} | null` (null when expired), and `cacheGetStale(key, deps)` ignoring TTL for offline/provider-failure fallback with "as of" labels. Quota/private-mode errors are handled by dropping the 5 oldest entries and retrying once, then failing silently as a cache miss. `storage` and `now` are injectable.
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ node --check js/core/cache.js
+(no errors)
+$ node --input-type=module -e "…in-memory storage smoke test…"
+fresh: {"value":{"a":1},"cachedAt":1000000}
+expired: null
+stale: {"value":{"a":1},"cachedAt":1000000}
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** None. Full unit tests (fresh hit, expiry, stale, quota resilience) are scheduled in the core test task.

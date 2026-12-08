@@ -48,7 +48,8 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 - [X] **Task 06:** Translation completeness test suite -> Resolved: tests/i18n.test.js with 5 checks (key parity, non-empty values, warning-level unused-key report, hardcoded-string scan, index.html text scan); npm test passes and negative check verified; package.json test glob fixed for Node 24. → Target File: `tests/i18n.test.js`
 - [X] **Task 07:** Config module (endpoints, TTLs, thresholds, Ko-fi URL) -> Resolved: js/config.js created with frozen CONFIG (endpoints, TTLs, thresholds, exact Ko-fi URL, appVersion); syntax and freeze checks pass. → Target File: `js/config.js`
 - [X] **Task 08:** Fetcher with timeout, retry, backoff, 429 handling -> Resolved: js/api/fetcher.js created with AbortController timeout, typed errors, exponential backoff with jitter and Retry-After handling; injectable deps; syntax check passes. → Target File: `js/api/fetcher.js`
-- [/] **Task 09:** TTL cache layer over localStorage → Target File: `js/core/cache.js`
+- [X] **Task 09:** TTL cache layer over localStorage -> Resolved: js/core/cache.js created with versioned schema, fresh/stale reads and quota-resilient writes; smoke test confirms fresh hit, expiry miss and stale retrieval. → Target File: `js/core/cache.js`
+- [/] **Task 10:** Open-Meteo client (elevation + forecast) → Target File: `js/api/openMeteo.js`
 - [ ] **Task 08:** Fetcher with timeout, retry, backoff, 429 handling → Target File: `js/api/fetcher.js`
 - [ ] **Task 09:** TTL cache layer over localStorage → Target File: `js/core/cache.js`
 - [ ] **Task 10:** Open-Meteo client (elevation + forecast) → Target File: `js/api/openMeteo.js`
