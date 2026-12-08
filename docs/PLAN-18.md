@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [/] In Progress
+- **Current Status:** [X] Completed
 - **Target File:** `js/core/store.js`
 - **Prerequisites:** PLAN-09
 
@@ -36,11 +36,27 @@ export function reorderFavorites(ids, deps = {}) { /* ... */ }
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Created `js/core/store.js` with `STORAGE_KEY = 'ski-favorites'` and `SCHEMA_VERSION = 1`. Favorites persist as `{ v: 1, favorites: [...] }`; corrupt JSON or wrong schema version resets to an empty list with a `console.warn` (never crashes). Exports: `loadFavorites`, `saveFavorite` (upsert by id), `removeFavorite`, `reorderFavorites(ids)` (reorders by id array, keeps unmentioned favorites in original order), `renameFavorite` (sets `nameEdited: true`), `updateStationCoords` (sets `coordinate`, `manuallyAdjusted: true` per REQ-STA-06), `updateFavoriteCoordinate` (resort coordinate edit), and `requestPersistentStorage` (best-effort `navigator.storage.persist()`, failure ignored per REQ-UI-05). All storage access goes through injected `deps.storage`, defaulting to `localStorage`; every read/write is wrapped in try/catch.
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ node --check js/core/store.js
+SYNTAX-OK
+
+$ npm test
+ℹ pass 5
+ℹ fail 0
+
+$ node --input-type=module  (behavioral scenarios, fake storage)
+add: 1
+restart: Test Resort            (persistence across "restarts": fresh load from same storage)
+rename: Neuer Name nameEdited: true
+station edit: 47.2 9.8 manuallyAdjusted: true
+fav coord: {"lat":47.3,"lon":9.9}
+reorder: f3,f1,f2
+remove: f3,f1
+corrupt: []                     (invalid JSON → reset with console.warn)
+wrong version: []               (v:99 → reset with console.warn)
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** (1) Corrupt-data recovery must also remove the bad key so subsequent writes don't re-trigger the warning loop. (2) `reorderFavorites` receives only ids; favorites missing from the id list are preserved to avoid silent data loss. (3) `saveFavorite` returns the full list so callers can re-render without a second read.
