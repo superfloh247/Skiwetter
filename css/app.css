@@ -1,0 +1,147 @@
+/* ============================================================
+   Skiwetter – Screen-specific layout (mobile-first)
+   ============================================================ */
+
+/* ---- Favorites screen ---- */
+.favorites-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (min-width: 600px) {
+  .favorites-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.favorite-card {
+  cursor: pointer;
+}
+
+.favorite-card h2 {
+  margin-bottom: var(--space-2);
+}
+
+.favorite-card .snow-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.favorite-card .snow-cell {
+  text-align: center;
+}
+
+.favorite-card .snow-cell .value {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.favorite-card .snow-cell .label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.favorite-card .forecast-summary {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* ---- Detail screen ---- */
+.detail-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.detail-header h1 {
+  margin: 0;
+  flex: 1;
+}
+
+.stations-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+@media (min-width: 600px) {
+  .stations-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Forecast: table on wide screens, one tab panel per station
+   on narrow screens (tabs pattern). */
+.forecast-section .tabs {
+  margin-bottom: var(--space-3);
+}
+
+.forecast-panel[hidden] {
+  display: none;
+}
+
+.forecast-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---- Map picker ---- */
+.map-picker {
+  margin-bottom: var(--space-4);
+}
+
+.map-container {
+  height: 50dvh;
+  min-height: 280px;
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-shape);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+}
+
+.map-controls {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* ---- Candidate list (resort disambiguation) ---- */
+.candidate-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.candidate-list .btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+/* ---- Settings row (language / theme) ---- */
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* ---- About section ---- */
+.about-section h2 {
+  font-size: var(--font-size-md);
+}
+
+.about-section ul {
+  padding-left: var(--space-4);
+}

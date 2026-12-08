@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [X] Completed
 - **Target File:** `css/base.css`
 - **Prerequisites:** PLAN-02
 
@@ -41,11 +41,19 @@
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Created three stylesheets. `css/base.css`: modern reset (`box-sizing`, margin resets), typography from tokens, `body` layout with `env(safe-area-inset-*)` padding, app shell (`#app`, header/main/footer), `.visually-hidden`, `:focus-visible` outline, and a `prefers-reduced-motion` block disabling all animations/transitions. `css/components.css`: all component classes (`.card`, `.btn`/`.btn-primary`/`.btn-danger`/`.btn-icon`, `.input`, `.chip`, `.badge`, `.stale-badge`, `.generated-label` with italic + `* ` prefix marker, `.tabs`/`.tab`, `.station-card`, `.forecast-table`, `.dialog` with `::backdrop`, `.sheet`, `.ptr-indicator` with spinner, `.ios-hint`, `.footer` with Ko-fi link slot, `.skeleton`, `.empty-state`, `.error-message`); every rounded element combines `border-radius: var(--radius-*)` with `corner-shape: var(--corner-shape)`; hit targets ≥44 px. `css/app.css`: mobile-first screen layouts — favorites grid single column → 2 columns ≥600 px, stations grid 1→3 columns, forecast tabs pattern for narrow screens, map container with fixed `50dvh` height, candidate list, settings row, about section.
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ grep -L "corner-shape" css/components.css || echo MISSING
+(no output — file contains corner-shape)
+$ grep -nE "border-radius: *[0-9]" css/components.css css/app.css
+css/components.css:251:  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+$ grep -c "prefers-reduced-motion" css/base.css
+1
+$ grep -c "focus-visible" css/base.css css/components.css
+css/base.css:1
+css/components.css:1
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** The only numeric radius occurrence is `0 0` on `.ptr-indicator` top corners (flush against the viewport edge by design); all non-zero radii come from tokens. `corner-shape` on multi-value `border-radius` (sheet, ptr-indicator) is valid CSS and degrades gracefully where unsupported.
