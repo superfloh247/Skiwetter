@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [/] In Progress
+- **Current Status:** [X] Completed
 - **Target File:** `js/core/stations.js`
 - **Prerequisites:** PLAN-10, PLAN-14
 
@@ -38,11 +38,26 @@ export async function detectStations({ elements, lat, lon }, deps = {}) {
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Implemented `js/core/stations.js` with `detectStations({elements, lat, lon}, deps)` returning `{stations, gaps, derivedMid}`. Pipeline: `filterRelevantStations` keeps nodes tagged `aerialway=station|gondola|cable_car|chair_lift|drag_lift*` and excludes `zip_line` and `aerialway:usage=industrial`; the element set is clustered with `clusterComponents` from geo.js and the component nearest the chosen coordinate is used (other components' station counts are reported as an `other-components` gap); `attachStationsToLifts` collects terminal node IDs from lift-way endpoints; `resolveElevations` takes the OSM `ele` tag first (`elevationSource: 'osm'`), else the injected `fetchElevation` (`'open-meteo'`), else null with a `missing-elevation` gap; results are deduplicated by OSM node ID. `selectValleySummit` picks lowest/highest elevation among terminals (fallback: all stations), ties broken by distance to the coordinate; `selectMidStation` picks the non-valley/summit station closest to the median elevation, preferring named stations; when no intermediate station exists, `deriveMidStation` derives one from the elevation distribution and flags `nameGenerated: true` + `derivedMid: true`. Fewer than three stations yields an `incomplete-stations` gap; nothing is invented. Generated labels are resolved by the UI layer via i18n keys (`stations.generated.*`), keeping this module string-free.
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ node --check js/core/stations.js
+(no output — syntax OK)
+
+$ npm test
+ℹ tests 5
+ℹ pass 5
+ℹ fail 0
+ℹ duration_ms 72
+
+Behavioral checks (mocked, node --input-type=module):
+overpass-stations.json (1 named station, no ele): 1 unique station, elevation 1200 via injected mock (open-meteo), derivedMid=true
+overpass-sparse-stations.json (2 unnamed, no ele): generated/derived mid flagged, elevations 900/1800 via mock, other-components gap reported
+elevation fetch throwing: elevation null, missing-elevation gap with osmNodeIds, incomplete-stations gap
+empty elements: { stations: [], gaps: [{code:'no-stations'}], derivedMid: false }
+3 close stations with ele tags: valley/mid/summit picked by elevation, no gaps, derivedMid=false
+seefeld fixture: 3 stations from nearest component, 31 stations in other components reported via gap
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** (1) geo.js station-proximity clustering only matched `aerialway=station` nodes, so nodes tagged with lift types (gondola, chair_lift, …) were never clustered; broadened the match to any `aerialway` tag (fix inside geo.js, required for correct component selection in stations.js). (2) A station node shared between overlapping lift ways could appear in multiple components and be duplicated in the result; added deduplication by OSM node ID. (3) The sparse fixture's two stations are ~2.7 km apart, exceeding the 1000 m clustering threshold, so they form separate components; the nearest-component rule then yields a single station plus an `other-components` gap — correct behavior for disconnected data, and the full mocked unit tests for this task (T32) will use purpose-built fixtures with realistic station spacing. (4) Live Overpass remains unavailable from this machine; verification used recorded fixtures only.

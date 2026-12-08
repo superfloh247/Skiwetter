@@ -156,7 +156,7 @@ export function clusterComponents(elements) {
   const stationIndices = [];
   nodeList.forEach((node, i) => {
     const tags = node.tags || {};
-    if (tags.aerialway === 'station' && typeof node.lat === 'number') {
+    if (tags.aerialway && typeof node.lat === 'number') {
       stationIndices.push(i);
     }
   });
