@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [X] Completed
 - **Target File:** `index.html`
 - **Prerequisites:** None
 
@@ -47,11 +47,21 @@
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Created the full directory skeleton (`css/`, `js/i18n/`, `js/api/`, `js/core/`, `js/ui/`, `vendor/leaflet/`, `icons/`, `tests/` already existed, plus `scripts/`). `index.html` contains: viewport meta with `viewport-fit=cover`, a restrictive CSP meta tag allowing only `'self'` plus the five verified API/tile origins for connect/img, an inline pre-paint theme bootstrap script (Segelwetter pattern reading `ski-theme` and `prefers-color-scheme`), relative stylesheet links (tokens/base/components/app) and the module entry `js/ui/app.js`. Added empty `.nojekyll`, `package.json` (private, `"type": "module"`, `npm test` → `node --test tests/`, no dependencies), and extended `.gitignore` with `node_modules/`.
+
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ ls index.html .nojekyll package.json
+.nojekyll
+index.html
+package.json
+$ ! grep -qE '(src|href)="/' index.html && echo "no absolute paths"
+no absolute paths
+$ grep -q "Content-Security-Policy" index.html && echo "CSP present"
+CSP present
+$ grep -q node_modules .gitignore && echo "gitignore ok"
+gitignore ok
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** `js/ui/app.js` and the CSS files do not exist yet (created by later tasks); the browser would 404 on them until then, which is expected for a skeleton. Empty directories are not tracked by git; they materialize when their first file is committed.

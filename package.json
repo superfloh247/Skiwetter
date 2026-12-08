@@ -1,0 +1,10 @@
+{
+  "name": "skiwetter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Static alpine ski weather web app (no build step, no backend).",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}
