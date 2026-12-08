@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [X] Completed
 - **Target File:** `css/tokens.css`
 - **Prerequisites:** PLAN-01
 
@@ -41,11 +41,16 @@
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Created `css/tokens.css` as the single source of truth for the design language. Defines corner radii (`--radius-sm/md/lg/xl/pill` = 8/14/20/28px, pill), a `--corner-shape` token defaulting to `round` and upgraded to `squircle` inside `@supports (corner-shape: squircle)` so unsupported browsers (incl. iOS Safari) keep plain `border-radius`. Includes a spacing scale, typography scale, light palette on `:root`, dark palette on `[data-theme="dark"]` (matching the pre-paint bootstrap in index.html), elevation shadows, iOS safe-area tokens via `env(safe-area-inset-*)`, and motion tokens collapsed under `prefers-reduced-motion: reduce`.
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ grep -c "corner-shape: squircle" css/tokens.css
+3
+$ grep -c 'data-theme="dark"' css/tokens.css
+2
+$ grep -c "safe-area-inset" css/tokens.css
+4
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** None. Note: `corner-shape` support is still limited (Safari 26+/Chrome 139+); the `@supports` gate is the documented fallback strategy per SPEC.

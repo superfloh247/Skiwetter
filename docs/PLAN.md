@@ -41,6 +41,7 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 `[X] Completed`. When completing a task, append a one-sentence resolution summary._
 
 - [X] **Task 01:** Project skeleton, base-path-safe assets, .nojekyll, .gitignore -> Resolved: directory skeleton, CSP-protected index.html with pre-paint theme bootstrap, .nojekyll, package.json and extended .gitignore created; all acceptance checks pass. → Target File: `index.html`
+- [X] **Task 02:** Design tokens with squircle corners and fallback -> Resolved: css/tokens.css created with radii, spacing, typography, light/dark palettes, elevation, safe-area and motion tokens; squircle via @supports with plain border-radius fallback. → Target File: `css/tokens.css`
 - [ ] **Task 02:** Design tokens with squircle corners and fallback → Target File: `css/tokens.css`
 - [ ] **Task 03:** Base and component CSS (layout, cards, buttons, dialogs, tabs) → Target File: `css/base.css`
 - [ ] **Task 04:** i18n infrastructure (t, detection, persistence, applyTranslations) → Target File: `js/i18n/i18n.js`
