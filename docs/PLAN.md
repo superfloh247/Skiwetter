@@ -51,7 +51,7 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 - [X] **Task 09:** TTL cache layer over localStorage -> Resolved: js/core/cache.js created with versioned schema, fresh/stale reads and quota-resilient writes; smoke test confirms fresh hit, expiry miss and stale retrieval. → Target File: `js/core/cache.js`
 - [X] **Task 10:** Open-Meteo client (elevation + forecast) -> Resolved: js/api/openMeteo.js created with cached elevation lookup, model fallback chain and normalized forecast model; verified against the recorded best_match fixture (7 daily, hourly cm snowfall). → Target File: `js/api/openMeteo.js`
 - [X] **Task 11:** GeoSphere client (SNOWGRID + SYNOP + curated station list) -> Resolved: js/api/geosphere.js created with 23 verified curated SYNOP stations, haversine station matching with distance/elevation windows, SNOWGRID m→cm conversion and serialized requests; fixture and live checks pass. → Target File: `js/api/geosphere.js`
-- [/] **Task 12:** Overpass client (ski-area/station query, mirrors, backoff) → Target File: `js/api/overpass.js`
+- [X] **Task 12:** Overpass client (ski-area/station query, mirrors, backoff) -> Resolved: js/api/overpass.js created with union ski-area query, instance fallback and typed exhaustion error; mocked behavior tests pass (live instances currently unavailable, documented). → Target File: `js/api/overpass.js`
 - [ ] **Task 13:** Nominatim reverse-geocoding client → Target File: `js/api/nominatim.js`
 - [ ] **Task 14:** Resort identification and candidate clustering → Target File: `js/core/geo.js`
 - [ ] **Task 15:** Station detection algorithm (valley/mid/summit) → Target File: `js/core/stations.js`

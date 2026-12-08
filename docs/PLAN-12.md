@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [/] In Progress
+- **Current Status:** [X] Completed
 - **Target File:** `js/api/overpass.js`
 - **Prerequisites:** PLAN-08
 
@@ -35,11 +35,18 @@ export async function fetchSkiAreaData(params, deps = {}) { /* ... */ }
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Created `js/api/overpass.js` with `OverpassUnavailableError`, `buildQuery(lat, lon, radiusM)` (single union Overpass QL query: `landuse=winter_sports` ways+relations, `piste:type=downhill` ways, `aerialway` ways+nodes within radius, `out body; >; out skel qt;`) and `fetchSkiAreaData({lat, lon, radiusM}, deps)` which POSTs the form-encoded query to instances in `CONFIG.endpoints.overpassInstances` order, falling back on any failure and throwing the typed error after exhaustion. Elements are returned unmodified. Only the geo-path function is exported (never used during weather refresh).
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ node --check js/api/overpass.js
+(no output — syntax OK)
+
+$ node --input-type=module (mocked behavior test)
+query OK
+fallback OK, elements: 1 calls: 2
+exhaustion OK: All Overpass instances failed: https://overpass-api.de/api/i
+ALL OK
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** (1) Live verification failed on all three configured instances at test time: overpass-api.de returned "You are permanently banned from overpass-api.de" (this machine's IP appears banned from earlier research traffic), overpass.kumi.systems returned an internal error page ("open64: No such file or directory /opt/osm/db//osm3s_osm_base Unix_Socket"), and overpass.private.coffee returned an HTML error page. This matches the documented instability of public instances; the client's fallback + typed error + cached geo data path is the designed mitigation. Mocked tests cover query construction, fallback and exhaustion. (2) Browsers cannot set User-Agent; the form POST with identifiable Origin is what the plan prescribes and what the client sends.
