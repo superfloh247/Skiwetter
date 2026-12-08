@@ -25,6 +25,7 @@ export async function refreshFavorite(fav, deps = {}) {
   const forecastDays = [];
   const snowReadings = [];
   const errors = [];
+  let firstHourly = null;
 
   for (const station of stations) {
     // Forecast per station, serialized within this favorite (REQ-PTR-03).
@@ -36,6 +37,9 @@ export async function refreshFavorite(fav, deps = {}) {
         days: 7,
       }, deps);
       forecastDays.push({ stationId: station.id, days: processForecast(raw) });
+      if (!firstHourly && raw && Array.isArray(raw.hourly)) {
+        firstHourly = raw.hourly;
+      }
     } catch (err) {
       forecastDays.push({ stationId: station.id, days: null });
       errors.push({ stationId: station.id, type: 'forecast', message: String(err && err.message || err) });
@@ -55,6 +59,7 @@ export async function refreshFavorite(fav, deps = {}) {
     favoriteId: fav.id,
     forecastDays,
     snowReadings,
+    hourly: firstHourly,
     fetchedAt: Date.now(),
     errors,
   };

@@ -80,6 +80,7 @@ export default {
   'snow.asOf': 'As of: {time}',
   'snow.stale': 'Stale',
   'snow.source.geosphere': 'GeoSphere Austria',
+  'snow.source.snowgrid': 'SNOWGRID-CL',
   'snow.source.openMeteo': 'Open-Meteo',
   'snow.source.synop': 'Measurement station',
 

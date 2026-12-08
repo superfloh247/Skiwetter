@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [/] In Progress
+- **Current Status:** [X] Completed
 - **Target File:** `js/ui/favorites.js`
 - **Prerequisites:** PLAN-05, PLAN-19
 
@@ -34,11 +34,26 @@ export function renderFavorites(container, favs, results, handlers) { /* ... */ 
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Created `js/ui/favorites.js` exporting `renderFavorites(container, favs, results, handlers)` and `renderFavoriteCard(fav, result, options)`. Cards are built exclusively with `createElement`/`textContent` (never innerHTML with OSM data, REQ-TECH-06). Each card shows: resort name; per-station snow depth via `Intl.NumberFormat` with kind badge (`snow.kind.*`), "as of" line (`snow.asOf` via `Intl.DateTimeFormat`), stale badge when flagged, and `t('snow.nodata')` + hint when missing; fresh snow 24 h/72 h computed with `freshSnowWindowCm` from the refresh result's hourly data (falling back to whole-day totals when hourly data is unavailable); today's summary (emoji icon from weather code + `favorites.forecastSummary` with min…max °C); last-update line; up/down/rename/remove icon buttons (keyboard-accessible, `aria-label` via `t()`); card opens detail on click/Enter/Space. Empty state uses `t('favorites.empty')`. All strings go through `t()`; the screen re-renders on the `languageChanged` event (wired by the app bootstrap). Also added the missing `snow.source.snowgrid` key to both dictionaries (de/en) since `SOURCE_LABELS` referenced it, and extended `refreshFavorite` to retain the first station's hourly array in the result so exact 24 h/72 h windows can be computed.
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ node --check js/ui/favorites.js && node --check js/core/refresh.js
+SYNTAX-OK
+
+$ npm test
+ℹ pass 5
+ℹ fail 0
+
+$ node --input-type=module  (DOM-stub smoke tests, i18n initialized)
+empty: Noch keine Favoriten. Füge ein Skigebiet hinzu, ...
+card: article children: 4 | name: Test | snow cells: 3
+meta: Neuschnee 24 h|0 cm // Neuschnee 72 h|0 cm // 🌨️|-5…-1 °C · Schnee
+updated: Stand: 21:14
+no-result snow: Talstation|Keine Daten|Für diese Station sind aktuell keine Schneehöhen-Daten verfügbar.
+no-result updated: Noch nicht aktualisiert
+EN snow: Valley station|No data|No snow depth data is currently available for this station.
+EN updated: Not updated yet
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** (1) `SOURCE_LABELS` in snow.js referenced `snow.source.snowgrid`, which was missing from both dictionaries — added it (de/en) to avoid raw keys in the UI. (2) The refresh result originally dropped hourly data, so exact 24 h/72 h windows were impossible; `refreshFavorite` now retains the first station's hourly array. (3) The DOM stub needed `createTextNode`; real browsers provide it. (4) Full visual verification (squircle cards, layout) is deferred to the VS Code browser acceptance pass.
