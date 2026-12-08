@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [/] In Progress
+- **Current Status:** [X] Completed
 - **Target File:** `js/ui/picker.js`
 - **Prerequisites:** PLAN-14, PLAN-18
 
@@ -29,16 +29,28 @@ export function openPicker(container, handlers) { /* returns cleanup fn */ }
 
 ## 5. Local Verification & Acceptance Criteria
 
-- [ ] **Automated Test Run:** `node --check js/ui/picker.js && ls vendor/leaflet/leaflet.js vendor/leaflet/LICENSE`
+- [X] **Automated Test Run:** `node --check js/ui/picker.js && ls vendor/leaflet/leaflet.js vendor/leaflet/LICENSE`
 - [ ] **Behavioral Assertion:** Manual check (T36): map renders in VS Code browser at test coordinate; marker selection works; geolocation button prompts permission.
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Vendored Leaflet 1.9.4 from unpkg into `vendor/leaflet/` (`leaflet.js` 147 KB, `leaflet.css` 14.8 KB, BSD-2-Clause `LICENSE`, and `images/` with marker-icon.png, marker-icon-2x.png, marker-shadow.png, layers.png, layers-2x.png — all verified as PNG). Created `js/ui/picker.js` exporting `openPicker(container, handlers)` (returns a cleanup function), `initMap(element, onPick)` and `isLeafletAvailable()`. `openPicker` builds a picker sheet (title, instructions, map div with `role=application` + localized aria-label, buttons: use-location / confirm (disabled until a selection exists) / cancel, and a `role=status` line) using DOM APIs only (`createElement`/`textContent`, no innerHTML). The map is centered on the fixed test coordinate (47.14550, 9.75989) at zoom 13, uses the OSM tile layer with attribution control, and is destroyed via `map.remove()` in the cleanup function so no tiles are requested while the picker is closed (tile usage policy). Clicking the map selects a position; the marker is draggable (`dragend` updates the selection). The "use my location" button calls `navigator.geolocation.getCurrentPosition` only on press (timeout 10 s); error code 1 shows the localized denial message, any other failure the unavailable message. `initMap` returns `null` gracefully when `window.L` is absent, so the picker UI still renders without Leaflet. All strings come from the i18n dictionaries (`picker.*`, `a11y.map` keys already present in de.js/en.js).
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ node --check js/ui/picker.js && ls vendor/leaflet/leaflet.js vendor/leaflet/LICENSE vendor/leaflet/leaflet.css
+vendor/leaflet/leaflet.css
+vendor/leaflet/leaflet.js
+vendor/leaflet/LICENSE
+
+$ npm test
+ℹ pass 5
+ℹ fail 0
+
+$ node /tmp/picker-smoke.mjs   # DOM-stub smoke test (no Leaflet global)
+picker smoke test: OK
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+The smoke test verified: `initMap(null)` and `initMap` without `window.L` return `null`; `isLeafletAvailable()` is false; the sheet renders with German labels; confirm starts disabled and is a no-op without a selection; missing geolocation shows the localized unavailable message; cancel invokes the handler; cleanup empties the container.
+
+- **Discovered Anomalies/Edge Cases:** Node 24 exposes `globalThis.navigator` as a getter-only property, so the smoke test had to stub it via `Object.defineProperty`. The full behavioral check (map rendering, marker drag, geolocation prompt) requires a real browser and is deferred to the final manual browser verification. The Leaflet `<script>`/`<link>` tags in `index.html` are wired by the app bootstrap task; `picker.js` only assumes the `window.L` global and degrades gracefully without it.
