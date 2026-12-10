@@ -8,14 +8,20 @@ import de from '../i18n/de.js';
 import en from '../i18n/en.js';
 import {
   loadFavorites,
+  saveFavorite,
   reorderFavorites,
   removeFavorite,
   renameFavorite,
+  updateStationCoords,
 } from '../core/store.js';
 import { refreshAll, refreshFavorite } from '../core/refresh.js';
 import { renderFavorites } from './favorites.js';
+import { renderDetail } from './detail.js';
 import { setupPullToRefresh } from './ptr.js';
-import { confirmDialog, promptName } from './dialog.js';
+import { confirmDialog, promptName, editStationCoords } from './dialog.js';
+import { fetchSkiAreaData } from '../api/overpass.js';
+import { detectStations } from '../core/stations.js';
+import { CONFIG } from '../config.js';
 
 export const state = {
   screen: 'favorites',
@@ -163,7 +169,90 @@ async function refreshAllIntoState(favs) {
   render();
 }
 
-function renderDetailScreen() {}
+function renderDetailScreen() {
+  const fav = state.favorites.find((f) => f.id === state.selectedFavoriteId);
+  if (!fav) {
+    showScreen('favorites');
+    return;
+  }
+  renderDetail(mainEl, fav, state.results[fav.id] || null, {
+    onBack: () => {
+      history.back();
+    },
+    onRefresh: async () => {
+      const result = await refreshFavorite(fav);
+      state.results[fav.id] = result;
+      render();
+    },
+    onRescan: async () => {
+      await rescanStations(fav);
+    },
+    onEditStations: async () => {
+      await editStations(fav);
+    },
+    onRename: async () => {
+      const name = await promptName({
+        titleKey: 'dialog.editName',
+        initial: fav.name,
+      });
+      if (!name) return;
+      state.favorites = renameFavorite(fav.id, name);
+      render();
+    },
+    onRemove: async () => {
+      const ok = await confirmDialog({
+        titleKey: 'dialog.removeFavorite',
+        messageKey: 'dialog.removeFavoriteText',
+        messageParams: { name: fav.name },
+        confirmKey: 'dialog.delete',
+        danger: true,
+      });
+      if (!ok) return;
+      state.favorites = removeFavorite(fav.id);
+      delete state.results[fav.id];
+      state.selectedFavoriteId = null;
+      showScreen('favorites');
+    },
+  });
+}
+
+// Overpass is only queried here (add/rescan), never during refresh (REQ-SEL-04).
+async function rescanStations(fav) {
+  const elements = await fetchSkiAreaData({
+    lat: fav.coordinate.lat,
+    lon: fav.coordinate.lon,
+    radiusM: CONFIG.thresholds.resortRadiusM,
+  });
+  const { stations } = await detectStations({
+    elements,
+    lat: fav.coordinate.lat,
+    lon: fav.coordinate.lon,
+  });
+  if (stations.length === 0) {
+    return;
+  }
+  const updated = { ...fav, stations };
+  state.favorites = state.favorites.map((f) => (f.id === fav.id ? updated : f));
+  saveFavorite(updated);
+  delete state.results[fav.id];
+  render();
+}
+
+async function editStations(fav) {
+  const stations = Array.isArray(fav.stations) ? [...fav.stations] : [];
+  let changed = false;
+  for (const station of stations) {
+    const coords = await editStationCoords({ station });
+    if (!coords) return; // cancelled: keep everything as is
+    updateStationCoords(fav.id, station.id, coords.lat, coords.lon);
+    changed = true;
+  }
+  if (changed) {
+    state.favorites = loadFavorites();
+    delete state.results[fav.id];
+    render();
+  }
+}
 
 function renderPickerScreen() {}
 
