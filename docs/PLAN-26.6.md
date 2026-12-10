@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open _(reconcile against the implementation during the Consistency Audit before starting)_
+- **Current Status:** [/] In Progress
 - **Target File:** `js/ui/app.js`
 - **Prerequisites:** subtasks 26.1, 26.3, 26.4
 
