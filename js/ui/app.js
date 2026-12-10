@@ -16,6 +16,8 @@ export const state = {
   selectedFavoriteId: null,
 };
 
+let mainEl = null;
+
 function buildShell(root) {
   const header = document.createElement('header');
   header.className = 'app-header';
@@ -73,13 +75,40 @@ function renderHeader(container) {
 }
 
 function render() {
-  // Screen router; implemented in a later step.
   showScreen(state.screen);
 }
 
-// Screen router; implemented in a later step.
-function showScreen(screen) {
-  state.screen = screen;
+// Per-screen render functions; filled by later subtasks.
+function renderFavoritesScreen() {}
+
+function renderDetailScreen() {}
+
+function renderPickerScreen() {}
+
+export function showScreen(name, params) {
+  state.screen = name;
+  if (mainEl) {
+    mainEl.textContent = '';
+  }
+
+  if (name === 'detail') {
+    state.selectedFavoriteId = params && params.favoriteId != null
+      ? params.favoriteId
+      : state.selectedFavoriteId;
+    pushHistory(name);
+    renderDetailScreen();
+  } else if (name === 'picker') {
+    pushHistory(name);
+    renderPickerScreen();
+  } else {
+    // 'favorites' resets the history stack.
+    history.replaceState({ screen: 'favorites' }, '');
+    renderFavoritesScreen();
+  }
+}
+
+function pushHistory(name) {
+  history.pushState({ screen: name }, '');
 }
 
 export async function initApp() {
@@ -93,9 +122,15 @@ export async function initApp() {
   state.favorites = loadFavorites();
 
   const root = document.getElementById('app');
-  const { header } = buildShell(root);
+  const { header, main } = buildShell(root);
+  mainEl = main;
   renderHeader(header);
   render();
+
+  window.addEventListener('popstate', (event) => {
+    const screen = event.state && event.state.screen ? event.state.screen : 'favorites';
+    showScreen(screen);
+  });
 
   document.addEventListener('languageChanged', () => {
     render();

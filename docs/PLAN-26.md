@@ -7,7 +7,7 @@ apply as defined in `docs/PLAN.md` (§3, §4).
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(subtasks 26.1–26.2 completed; 26.3–26.8 still open)_
+- **Current Status:** [/] In Progress _(subtasks 26.1–26.3 completed; 26.4–26.8 still open)_
 - **Target File:** `js/ui/app.js` (single file for all subtasks)
 - **Prerequisites:** PLAN-20, PLAN-21, PLAN-22, PLAN-23, PLAN-24, PLAN-25 (all `[X] Completed`)
 - **Global Invariants (apply to every subtask):**
@@ -25,7 +25,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
 - [X] **26.1:** App shell skeleton, state object and bootstrap order -> `docs/PLAN-26.1.md` (target: `js/ui/app.js`)
 - [X] **26.2:** Header: title, language chips, theme toggle, refresh button -> `docs/PLAN-26.2.md` (target: `js/ui/app.js`; prereq: 26.1)
-- [ ] **26.3:** Screen router `showScreen()` with `history.pushState` back handling -> `docs/PLAN-26.3.md` (target: `js/ui/app.js`; prereq: 26.1)
+- [X] **26.3:** Screen router `showScreen()` with `history.pushState` back handling -> `docs/PLAN-26.3.md` (target: `js/ui/app.js`; prereq: 26.1)
 - [ ] **26.4:** Favorites screen wiring incl. pull-to-refresh -> `docs/PLAN-26.4.md` (target: `js/ui/app.js`; prereq: 26.1, 26.3)
 - [ ] **26.5:** Detail screen wiring (back, refresh, rescan, edit, rename, remove) -> `docs/PLAN-26.5.md` (target: `js/ui/app.js`; prereq: 26.1, 26.3)
 - [ ] **26.6:** Add-favorite flow (picker → identify → confirm → stations → save → refresh → detail) -> `docs/PLAN-26.6.md` (target: `js/ui/app.js`; prereq: 26.1, 26.3, 26.4)
