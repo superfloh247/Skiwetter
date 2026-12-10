@@ -93,7 +93,45 @@ function renderHeader(container) {
 }
 
 function render() {
-  showScreen(state.screen);
+  try {
+    showScreen(state.screen);
+  } catch (err) {
+    console.error('Skiwetter: screen render failed.', err);
+    renderFatalError('errors.generic');
+  }
+}
+
+// Fatal error screen: never a blank page; user-facing text only via t().
+function renderFatalError(messageKey) {
+  if (ptrCleanup) {
+    ptrCleanup();
+    ptrCleanup = null;
+  }
+  if (pickerCleanup) {
+    pickerCleanup();
+    pickerCleanup = null;
+  }
+  const root = document.getElementById('app');
+  if (!root) return;
+  root.textContent = '';
+
+  const heading = document.createElement('h1');
+  heading.textContent = t('app.title');
+  root.appendChild(heading);
+
+  const message = document.createElement('p');
+  message.className = 'fatal-error-message';
+  message.textContent = t(messageKey);
+  root.appendChild(message);
+
+  const reloadButton = document.createElement('button');
+  reloadButton.type = 'button';
+  reloadButton.className = 'button primary';
+  reloadButton.textContent = t('a11y.refresh');
+  reloadButton.addEventListener('click', () => {
+    window.location.reload();
+  });
+  root.appendChild(reloadButton);
 }
 
 // Per-screen render functions; filled by later subtasks.
@@ -361,29 +399,34 @@ function pushHistory(name) {
 }
 
 export async function initApp() {
-  initTheme();
-  initI18n({
-    storage: localStorage,
-    navigator,
-    document,
-    dictionaries: { de, en },
-  });
-  state.favorites = loadFavorites();
+  try {
+    initTheme();
+    initI18n({
+      storage: localStorage,
+      navigator,
+      document,
+      dictionaries: { de, en },
+    });
+    state.favorites = loadFavorites();
 
-  const root = document.getElementById('app');
-  const { header, main } = buildShell(root);
-  mainEl = main;
-  renderHeader(header);
-  render();
-
-  window.addEventListener('popstate', (event) => {
-    const screen = event.state && event.state.screen ? event.state.screen : 'favorites';
-    showScreen(screen);
-  });
-
-  document.addEventListener('languageChanged', () => {
+    const root = document.getElementById('app');
+    const { header, main } = buildShell(root);
+    mainEl = main;
+    renderHeader(header);
     render();
-  });
+
+    window.addEventListener('popstate', (event) => {
+      const screen = event.state && event.state.screen ? event.state.screen : 'favorites';
+      showScreen(screen);
+    });
+
+    document.addEventListener('languageChanged', () => {
+      render();
+    });
+  } catch (err) {
+    console.error('Skiwetter: initialization failed.', err);
+    renderFatalError('errors.generic');
+  }
 }
 
 initApp();
