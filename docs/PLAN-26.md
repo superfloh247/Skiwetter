@@ -7,7 +7,7 @@ apply as defined in `docs/PLAN.md` (§3, §4).
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [ ] Open _(implementation is the source of truth; `js/ui/app.js` does not exist yet — reconciled from `[/] In Progress` during the 2026-12-10 consistency audit)_
+- **Current Status:** [/] In Progress _(subtask 26.1 completed; 26.2–26.8 still open)_
 - **Target File:** `js/ui/app.js` (single file for all subtasks)
 - **Prerequisites:** PLAN-20, PLAN-21, PLAN-22, PLAN-23, PLAN-24, PLAN-25 (all `[X] Completed`)
 - **Global Invariants (apply to every subtask):**
@@ -23,7 +23,7 @@ _Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtas
 `In Progress` at a time. Run the Consistency Audit (PLAN.md §4) before starting any
 subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
-- [ ] **26.1:** App shell skeleton, state object and bootstrap order -> `docs/PLAN-26.1.md` (target: `js/ui/app.js`)
+- [X] **26.1:** App shell skeleton, state object and bootstrap order -> `docs/PLAN-26.1.md` (target: `js/ui/app.js`)
 - [ ] **26.2:** Header: title, language chips, theme toggle, refresh button -> `docs/PLAN-26.2.md` (target: `js/ui/app.js`; prereq: 26.1)
 - [ ] **26.3:** Screen router `showScreen()` with `history.pushState` back handling -> `docs/PLAN-26.3.md` (target: `js/ui/app.js`; prereq: 26.1)
 - [ ] **26.4:** Favorites screen wiring incl. pull-to-refresh -> `docs/PLAN-26.4.md` (target: `js/ui/app.js`; prereq: 26.1, 26.3)
