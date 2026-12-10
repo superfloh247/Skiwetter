@@ -65,7 +65,7 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 - [X] **Task 23:** Coordinate picker with vendored Leaflet map → Target File: `js/ui/picker.js` -> Leaflet 1.9.4 vendored; picker sheet with map, marker, geolocation and cleanup implemented and smoke-tested
 - [X] **Task 24:** Pull-to-refresh gesture → Target File: `js/ui/ptr.js` -> Touch-based PTR with threshold, velocity guard, in-flight guard and reduced-motion support implemented and smoke-tested
 - [X] **Task 25:** Dialogs (confirm resort, edit name/stations, remove) → Target File: `js/ui/dialog.js` -> Native <dialog>-based confirm/prompt/candidate/station-coords dialogs implemented and smoke-tested
-- [/] **Task 26:** App bootstrap and screen routing → Target File: `js/ui/app.js` (split into atomic subtasks 26.1–26.8; registry: `docs/PLAN-26.md`, specs: `docs/PLAN-26.1.md` … `docs/PLAN-26.8.md`; subtask 26.1 completed, 26.2–26.8 open)
+- [/] **Task 26:** App bootstrap and screen routing → Target File: `js/ui/app.js` (split into atomic subtasks 26.1–26.8; registry: `docs/PLAN-26.md`, specs: `docs/PLAN-26.1.md` … `docs/PLAN-26.8.md`; subtasks 26.1–26.2 completed, 26.3–26.8 open)
 - [ ] **Task 27:** PWA: manifest, icons, iOS meta tags → Target File: `manifest.webmanifest`
 - [ ] **Task 28:** Service worker with versioned app-shell cache → Target File: `sw.js`
 - [ ] **Task 29:** iOS install hint → Target File: `js/ui/iosHint.js`
