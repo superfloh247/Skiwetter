@@ -33,7 +33,7 @@ export async function fetchSkiAreaData(params, deps = {}) { /* ... */ }
 - [ ] **Automated Test Run:** `node --check js/api/overpass.js`
 - [ ] **Behavioral Assertion:** Mocked tests: query string contains all three tag selectors and the radius; instance fallback on 502; exhaustion throws typed error (covered in T32).
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/api/overpass.js` with `OverpassUnavailableError`, `buildQuery(lat, lon, radiusM)` (single union Overpass QL query: `landuse=winter_sports` ways+relations, `piste:type=downhill` ways, `aerialway` ways+nodes within radius, `out body; >; out skel qt;`) and `fetchSkiAreaData({lat, lon, radiusM}, deps)` which POSTs the form-encoded query to instances in `CONFIG.endpoints.overpassInstances` order, falling back on any failure and throwing the typed error after exhaustion. Elements are returned unmodified. Only the geo-path function is exported (never used during weather refresh).
 - **Terminal & Test Outputs:**

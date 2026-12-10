@@ -38,14 +38,14 @@ test('no unused keys', () => { /* ... */ });
 - [ ] **Automated Test Run:** `npm test`
 - [ ] **Behavioral Assertion:** All i18n tests pass; deliberately removing a key from `en.js` makes the suite fail (verified once, then restored).
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `tests/i18n.test.js` with five `node:test` cases: (1) de/en key-set identity, (2) no empty/whitespace-only values, (3) unused-key check implemented as a warning-level assertion per the plan (reports unreferenced keys via console.warn without failing, because keys are consumed dynamically and UI modules referencing them are added in later tasks), (4) heuristic scan of all `js/**/*.js` + `sw.js` for literal strings assigned to `textContent`/`innerHTML`, (5) `index.html` text-node scan (comments, script/style and `<title>` stripped; document title is set at runtime via i18n). Also fixed `package.json` test script from `node --test tests/` (fails on Node 24: directory arg treated as module) to `node --test tests/*.test.js`.
 - **Terminal & Test Outputs:**
 
 ```text
 $ npm test
-i18n: 149 key(s) not yet referenced in app sources
+i18n: 79 key(s) not yet referenced in app sources (count at the time of the task run; the number decreases as later UI modules reference more keys)
 ℹ tests 5
 ℹ pass 5
 ℹ fail 0

@@ -34,7 +34,7 @@ export async function fetchSynop(stationId, deps = {}) { /* ... */ }
 - [ ] **Automated Test Run:** `node --check js/api/geosphere.js`
 - [ ] **Behavioral Assertion:** Mocked tests: SNOWGRID m→cm conversion exact; SYNOP parse from fixture; findNearestStation respects both distance and elevation windows (covered in T32).
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/api/geosphere.js` with `SYNOP_STATIONS` (23 curated active Austrian stations, sourced 2026-12-08 from the GeoSphere station catalog endpoint `/v1/station/historical/synop-v1-1h/filter` and individually verified to return data — no "not allowed" 400), `findNearestStation` (haversine ≤ 15 km AND |Δelev| ≤ 300 m windows from CONFIG; stations with unknown elevation pass the window but lose ties), `fetchSnowgridDepth` (timeseries endpoint, `snow_depth` m→cm ×100 exact, latest non-null value, kind `analysis`) and `fetchSynop` (station endpoint, `schnee,nschnee,T`, latest non-null per parameter, kind `measured`). All requests are serialized through a module-level promise queue to respect the observed 429 rate limit. `deps.fetchJson` is injectable for tests.
 - **Terminal & Test Outputs:**

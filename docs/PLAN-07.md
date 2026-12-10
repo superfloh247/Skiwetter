@@ -38,7 +38,7 @@ export const CONFIG = Object.freeze({
 - [ ] **Automated Test Run:** `node --check js/config.js`
 - [ ] **Behavioral Assertion:** `CONFIG.kofiUrl === 'https://ko-fi.com/florian500'`; object is frozen (covered in T33).
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/config.js` exporting a single deeply-frozen `CONFIG` object: `appVersion: '1'` (used by the service-worker cache name), `timeoutMs: 8000`, `maxRetries: 2`, `kofiUrl: 'https://ko-fi.com/florian500'` (reused verbatim from Segelwetter), `endpoints` (Open-Meteo forecast/elevation, GeoSphere base, three Overpass instances in fallback order, Nominatim reverse, OSM tile URL), `ttl` (geo 30 d, forecast 3 h, snow 1 h, modelled snow 3 h, elevation 30 d) and `thresholds` (SYNOP <3 h, SNOWGRID <36 h, Open-Meteo snow depth <24 h, SYNOP matching 15 km / 300 m, Overpass radius 2500 m, resort radius 3000 m, candidate score gap 0.2).
 - **Terminal & Test Outputs:**

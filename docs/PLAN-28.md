@@ -34,7 +34,7 @@ const PRECACHE_LIST = [ /* relative paths */ ];
 - [ ] **Automated Test Run:** `node --check sw.js`
 - [ ] **Behavioral Assertion:** Manual (T36): serve app, load twice, verify SW registers with correct scope under subpath; offline reload shows app shell; version bump triggers update prompt.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** _[Developer Agent]_
 - **Terminal & Test Outputs:**

@@ -32,7 +32,7 @@ export function renderDetail(container, fav, result, handlers) { /* ... */ }
 - [ ] **Automated Test Run:** `node --check js/ui/detail.js`
 - [ ] **Behavioral Assertion:** Manual check (T36): 7-day table readable on phone viewport in both themes/languages; tabs switch elevations.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/ui/detail.js` exporting `renderDetail(container, fav, result, handlers)`, `renderStationCard(station, result, index)` and `renderForecastTable(forecastDays, station)`. The header has back/refresh/rescan/edit/remove icon buttons (glyphs centralized in a frozen `ICONS` object; aria-labels via `t()`). Station cards show name (generated names get `.generated-label` + hint), elevation via `stations.elevation`, coordinates via `stations.coordinates`, and the snow reading with depth (`Intl.NumberFormat`), kind badge, source label (`SOURCE_LABELS`), stale badge and "as of" line; missing data shows `snow.nodata` + hint. The forecast section renders one tab per elevation (`.tabs`/`.tab`, `role=tablist`, click switches `.tab-panel` visibility) each containing a 7-day table: localized short date, min/max °C, fresh snow cm, freezing level m (labelled `forecast.freezingLevel` = Nullgradgrenze, never presented as exact snow line), morning and afternoon icon+label cells derived from weather codes only. Missing values render `forecast.noData` per column. All strings via `t()`; re-render on `languageChanged` is wired by the app bootstrap.
 - **Terminal & Test Outputs:**

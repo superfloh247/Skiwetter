@@ -31,7 +31,7 @@ function renderAbout() { /* ... */ }
 - [ ] **Automated Test Run:** `node --check js/ui/app.js`
 - [ ] **Behavioral Assertion:** Manual (T36): footer + about visible in both languages; Ko-fi link href equals config value; all six attributions present.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** _[Developer Agent]_
 - **Terminal & Test Outputs:**

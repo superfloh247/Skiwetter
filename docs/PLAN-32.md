@@ -34,7 +34,7 @@ describe('forecast aggregation', () => { /* ... */ });
 - [ ] **Automated Test Run:** `npm test`
 - [ ] **Behavioral Assertion:** All core tests pass offline; each SPEC §10 checklist item maps to at least one named test.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** _[Developer Agent]_
 - **Terminal & Test Outputs:**

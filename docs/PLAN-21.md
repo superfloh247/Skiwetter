@@ -32,7 +32,7 @@ export function renderFavorites(container, favs, results, handlers) { /* ... */ 
 - [ ] **Automated Test Run:** `node --check js/ui/favorites.js`
 - [ ] **Behavioral Assertion:** Manual check in VS Code browser (T36): cards render with test-coordinate favorite in DE and EN; no raw keys visible.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/ui/favorites.js` exporting `renderFavorites(container, favs, results, handlers)` and `renderFavoriteCard(fav, result, options)`. Cards are built exclusively with `createElement`/`textContent` (never innerHTML with OSM data, REQ-TECH-06). Each card shows: resort name; per-station snow depth via `Intl.NumberFormat` with kind badge (`snow.kind.*`), "as of" line (`snow.asOf` via `Intl.DateTimeFormat`), stale badge when flagged, and `t('snow.nodata')` + hint when missing; fresh snow 24 h/72 h computed with `freshSnowWindowCm` from the refresh result's hourly data (falling back to whole-day totals when hourly data is unavailable); today's summary (emoji icon from weather code + `favorites.forecastSummary` with min…max °C); last-update line; up/down/rename/remove icon buttons (keyboard-accessible, `aria-label` via `t()`); card opens detail on click/Enter/Space. Empty state uses `t('favorites.empty')`. All strings go through `t()`; the screen re-renders on the `languageChanged` event (wired by the app bootstrap). Also added the missing `snow.source.snowgrid` key to both dictionaries (de/en) since `SOURCE_LABELS` referenced it, and extended `refreshFavorite` to retain the first station's hourly array in the result so exact 24 h/72 h windows can be computed.
 - **Terminal & Test Outputs:**

@@ -33,7 +33,7 @@ export function resolveTheme(mode, systemDark) { /* returns 'light'|'dark' */ }
 - [ ] **Automated Test Run:** `node --check js/ui/theme.js`
 - [ ] **Behavioral Assertion:** Unit tests: resolveTheme matrix; system change in auto mode updates attribute; persistence (covered in T33).
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/ui/theme.js` with `THEME_STORAGE_KEY = 'ski-theme'` and `THEME_MODES = ['auto','light','dark']`. `resolveTheme(mode, systemDark)` implements the resolution matrix (dark→dark, light→light, auto→system). `initTheme(deps)` reads the persisted mode (falling back to `auto` on missing/corrupt storage), applies `data-theme` on `<html>`, and registers a `matchMedia('(prefers-color-scheme: dark)')` change listener (with `addListener` fallback for older Safari) that re-applies the theme immediately in auto mode without reload. `setTheme(mode, deps)` validates, persists to `ski-theme` and applies immediately; `getTheme()` returns the current mode; `cycleTheme(deps)` cycles auto → light → dark → auto for the toggle button. All deps (`storage`, `matchMediaImpl`, `document`) are injectable. The pre-paint inline script in index.html (Task 01) sets the initial attribute; this module maintains it afterwards.
 - **Terminal & Test Outputs:**

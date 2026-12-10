@@ -32,7 +32,7 @@ export async function refreshAll(favs, deps = {}, onProgress) { /* ... */ }
 - [ ] **Automated Test Run:** `node --check js/core/refresh.js`
 - [ ] **Behavioral Assertion:** Mocked tests: per-favorite independence (one failing favorite doesn't block others); in-flight guard prevents duplicates; no Overpass call during refresh (covered in T32).
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/core/refresh.js` exporting `refreshFavorite(fav, deps)`, `refreshAll(favs, deps, onProgress)` and the `REFRESH_IN_FLIGHT` guard set (module-private, with a `_resetRefreshState` test helper). `refreshFavorite` iterates the favorite's stations serially: for each station it fetches the 7-day forecast via the injected `fetchForecast` (defaulting to the Open-Meteo client) and processes it with `processForecast`, then fetches snow via the injected `fetchStationSnow` (defaulting to the T17 priority chain). Partial failures keep successful station data and record per-station errors (`{stationId, type, message}`), so the UI can show cached/stale/none per station (REQ-NET-03). No geo/Overpass calls are made here (REQ-PTR-03). `refreshAll` runs favorites in parallel; a `REFRESH_PROMISES` map keyed by favorite id ensures a second concurrent refresh of the same favorite returns the same underlying guarded promise (REQ-PTR-01), while each caller still receives its own progress-wrapped promise. `onProgress` receives `{done, total, favoriteId, result}`.
 - **Terminal & Test Outputs:**

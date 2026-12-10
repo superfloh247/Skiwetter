@@ -29,7 +29,7 @@ export async function reverseGeocode(lat, lon, deps = {}) { /* ... */ }
 - [ ] **Automated Test Run:** `node --check js/api/nominatim.js`
 - [ ] **Behavioral Assertion:** Mocked test parses fixture into locality/region; failure returns null; second identical call served from cache (covered in T32).
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/api/nominatim.js` with `reverseGeocode(lat, lon, deps)`: GETs `reverse?lat=&lon=&format=jsonv2&zoom=14`, parses `address` into `{ displayName, locality, region, country }` (locality prefers village → hamlet → town → city → suburb), caches results 30 days under a rounded-coordinate key via cache.js, dedupes identical in-flight requests through a module-level single-flight map (1 req/s policy), and returns null on any failure without caching (caller falls back to OSM names/generated labels).
 - **Terminal & Test Outputs:**

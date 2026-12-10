@@ -32,7 +32,7 @@ export async function fetchForecast(params, deps = {}) { /* ... */ }
 - [ ] **Automated Test Run:** `node --check js/api/openMeteo.js`
 - [ ] **Behavioral Assertion:** Mocked test using `tests/fixtures/open-meteo-forecast-best-match.json` returns normalized model with 7 daily entries and hourly snowfall in cm (covered in T32).
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/api/openMeteo.js` with `fetchElevation(lat, lon, deps)` (30-day cache keyed on coords rounded to 3 decimals, takes first array element per the verified response shape) and `fetchForecast({lat, lon, elevation, days}, deps)` building the URL with hourly `temperature_2m,snowfall,snowfall_height,freezing_level_height,weather_code,snow_depth`, daily `temperature_2m_min,temperature_2m_max,snowfall_sum`, `timezone=auto`, `forecast_days`, `elevation` (rounded, omitted when not finite) and `models` parameter; tries `best_match` → `icon_d2` → `icon_eu` and throws only after all fail. `normalizeForecast(raw)` maps to the internal model (`snowfallCm` kept in cm, `snowDepthM` kept in m for downstream conversion, hourly local ISO times). Invalid params (`snowfall_cm`, daily freezing level) are never requested.
 - **Terminal & Test Outputs:**

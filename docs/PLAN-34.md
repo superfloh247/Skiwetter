@@ -37,7 +37,7 @@
 - [ ] **Automated Test Run:** `grep -cE "[äöüÄÖÜß]" README.md` (German content present)
 - [ ] **Behavioral Assertion:** Manual read-through: no English prose sections; all brief §5 sections present; claims match implementation.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** _[Developer Agent]_
 - **Terminal & Test Outputs:**

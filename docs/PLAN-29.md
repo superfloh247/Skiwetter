@@ -32,7 +32,7 @@ export function isStandalone(navigator, matchMedia) { /* ... */ }
 - [ ] **Automated Test Run:** `node --check js/ui/iosHint.js`
 - [ ] **Behavioral Assertion:** Unit tests: iOS Safari + not standalone → shown; dismissed → never again; Android/standalone → hidden (covered in T33).
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** _[Developer Agent]_
 - **Terminal & Test Outputs:**

@@ -33,7 +33,7 @@ export async function fetchStationSnow(station, deps = {}) {
 - [ ] **Automated Test Run:** `node --check js/core/snow.js`
 - [ ] **Behavioral Assertion:** Mocked tests: SYNOP fresh wins; SYNOP stale → SNOWGRID analysis; all stale → stale label; all missing → null; m→cm exact (covered in T32).
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/core/snow.js` exporting `fetchStationSnow(station, deps)` returning `{ reading, stale }`. The priority chain (REQ-SNOW-01) tries: (1) nearest qualifying SYNOP station via injected `findNearestStation` + `fetchSynop` (kind `measured`, source = station name, freshness threshold `synopMaxAgeHours` = 3 h); (2) SNOWGRID analysis via `fetchSnowgridDepth` at the station coordinate (kind `analysis`, source `SNOWGRID-CL`, threshold 36 h); (3) Open-Meteo hourly `snowDepthM` via `fetchForecast({days:1})`, taking the latest non-null value ×100 (kind `modelled`, source `Open-Meteo`, threshold 24 h). Each source result is cached per station/source with keys `snow-synop-{id}`, `snow-snowgrid-{lat3}-{lon3}`, `snow-om-{lat3}-{lon3}-{ele}` and TTLs from CONFIG (snow 1 h, model 3 h). The first fresh candidate is returned; if none is fresh, the best (first) candidate is returned flagged `stale: true` with `ageHours`; if all sources are missing, `{ reading: null, stale: false }` ("No data"). Also exports `SOURCE_LABELS` (i18n keys `snow.source.synop/snowgrid/openMeteo`) and `isFresh(reading, maxAgeHours, now)`. All dependencies (clock, storage, API clients) are injectable for deterministic tests.
 - **Terminal & Test Outputs:**

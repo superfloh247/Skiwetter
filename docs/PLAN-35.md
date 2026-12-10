@@ -40,7 +40,7 @@ jobs:
 - [ ] **Automated Test Run:** `npm test` locally green (CI mirrors it)
 - [ ] **Behavioral Assertion:** After push: CI green; deployed site loads under subpath with working SW/manifest/icons.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** _[Developer Agent]_
 - **Terminal & Test Outputs:**

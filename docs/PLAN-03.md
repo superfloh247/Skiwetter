@@ -39,7 +39,7 @@
 - [ ] **Automated Test Run:** `grep -L "corner-shape" css/components.css || echo MISSING`
 - [ ] **Behavioral Assertion:** No hardcoded pixel radii in component CSS (all via tokens); reduced-motion block present; focus-visible styles present.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created three stylesheets. `css/base.css`: modern reset (`box-sizing`, margin resets), typography from tokens, `body` layout with `env(safe-area-inset-*)` padding, app shell (`#app`, header/main/footer), `.visually-hidden`, `:focus-visible` outline, and a `prefers-reduced-motion` block disabling all animations/transitions. `css/components.css`: all component classes (`.card`, `.btn`/`.btn-primary`/`.btn-danger`/`.btn-icon`, `.input`, `.chip`, `.badge`, `.stale-badge`, `.generated-label` with italic + `* ` prefix marker, `.tabs`/`.tab`, `.station-card`, `.forecast-table`, `.dialog` with `::backdrop`, `.sheet`, `.ptr-indicator` with spinner, `.ios-hint`, `.footer` with Ko-fi link slot, `.skeleton`, `.empty-state`, `.error-message`); every rounded element combines `border-radius: var(--radius-*)` with `corner-shape: var(--corner-shape)`; hit targets ≥44 px. `css/app.css`: mobile-first screen layouts — favorites grid single column → 2 columns ≥600 px, stations grid 1→3 columns, forecast tabs pattern for narrow screens, map container with fixed `50dvh` height, candidate list, settings row, about section.
 - **Terminal & Test Outputs:**

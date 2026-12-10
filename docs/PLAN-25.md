@@ -33,7 +33,7 @@ export function chooseCandidate(opts) { /* returns Promise<Candidate|null> */ }
 - [X] **Automated Test Run:** `node --check js/ui/dialog.js`
 - [ ] **Behavioral Assertion:** Manual check (T36): dialogs open/close, keyboard operable, both languages.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/ui/dialog.js` exporting `confirmDialog(opts)` (Promise\<boolean\>), `promptName(opts)` (Promise\<string|null\>, trims input, ignores empty), `chooseCandidate(opts)` (Promise\<candidate|null\> with a radio list and OK disabled until a choice is made), `editStationCoords(opts)` (Promise\<{lat,lon}|null\> with numeric lat/lon inputs, range validation -90..90 / -180..180 and a localized `role=alert` error line) and `closeAll()`. All dialogs use the native `<dialog>` element with `showModal()` (native focus trap, ESC cancel), are appended to `document.body`, removed on close, and are styled via the `.app-dialog` class (squircle tokens applied in CSS). A `createDialog` helper centralizes close handling and an `openDialogs` set backs `closeAll()`. All strings come from `t()`; the only new key needed was `dialog.invalidCoords`, added to both de.js and en.js. DOM APIs only (`createElement`/`textContent`), no innerHTML.
 - **Terminal & Test Outputs:**

@@ -33,7 +33,7 @@ test('live workflow (opt-in)', { skip: !process.env.SKI_LIVE_TESTS }, () => { /*
 - [ ] **Automated Test Run:** `npm test` (mocked) and `SKI_LIVE_TESTS=1 npm test` (live, documented)
 - [ ] **Behavioral Assertion:** Mocked suite green offline; live run completes against real APIs and its findings are recorded in the task's execution results.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** _[Developer Agent]_
 - **Terminal & Test Outputs:**

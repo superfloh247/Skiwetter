@@ -45,7 +45,7 @@
 - [ ] **Automated Test Run:** `node --check js/ui/app.js 2>/dev/null || true; ls index.html .nojekyll package.json`
 - [ ] **Behavioral Assertion:** `index.html` contains no absolute asset paths (no `src="/` or `href="/`); CSP meta present; `.gitignore` contains `node_modules`.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created the full directory skeleton (`css/`, `js/i18n/`, `js/api/`, `js/core/`, `js/ui/`, `vendor/leaflet/`, `icons/`, `tests/` already existed, plus `scripts/`). `index.html` contains: viewport meta with `viewport-fit=cover`, a restrictive CSP meta tag allowing only `'self'` plus the five verified API/tile origins for connect/img, an inline pre-paint theme bootstrap script (Segelwetter pattern reading `ski-theme` and `prefers-color-scheme`), relative stylesheet links (tokens/base/components/app) and the module entry `js/ui/app.js`. Added empty `.nojekyll`, `package.json` (private, `"type": "module"`, `npm test` → `node --test tests/`, no dependencies), and extended `.gitignore` with `node_modules/`.
 

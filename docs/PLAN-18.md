@@ -34,7 +34,7 @@ export function reorderFavorites(ids, deps = {}) { /* ... */ }
 - [ ] **Automated Test Run:** `node --check js/core/store.js`
 - [ ] **Behavioral Assertion:** Mocked tests: add/remove/reorder/rename round-trip; persistence across "restarts" (fresh load from same fake storage); corrupt data recovery (covered in T32).
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/core/store.js` with `STORAGE_KEY = 'ski-favorites'` and `SCHEMA_VERSION = 1`. Favorites persist as `{ v: 1, favorites: [...] }`; corrupt JSON or wrong schema version resets to an empty list with a `console.warn` (never crashes). Exports: `loadFavorites`, `saveFavorite` (upsert by id), `removeFavorite`, `reorderFavorites(ids)` (reorders by id array, keeps unmentioned favorites in original order), `renameFavorite` (sets `nameEdited: true`), `updateStationCoords` (sets `coordinate`, `manuallyAdjusted: true` per REQ-STA-06), `updateFavoriteCoordinate` (resort coordinate edit), and `requestPersistentStorage` (best-effort `navigator.storage.persist()`, failure ignored per REQ-UI-05). All storage access goes through injected `deps.storage`, defaulting to `localStorage`; every read/write is wrapped in try/catch.
 - **Terminal & Test Outputs:**

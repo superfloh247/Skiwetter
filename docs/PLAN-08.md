@@ -32,7 +32,7 @@ export async function fetchJson(url, options = {}, deps = {}) { /* ... */ }
 - [ ] **Automated Test Run:** `node --check js/api/fetcher.js`
 - [ ] **Behavioral Assertion:** Unit tests (in T32/T33 scope, fetcher cases live in `tests/ui.test.js` or `tests/core.test.js`): timeout aborts; 503 retried then succeeds; 429 with Retry-After waits; exhaustion throws typed error.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/api/fetcher.js` exporting `FetchHttpError` (with `status`, `url`, and `retryAfterMs` for 429), `FetchTimeoutError`, and `fetchJson(url, options, deps)`. Each attempt uses an `AbortController` with `CONFIG.timeoutMs` (8 s). Retries up to `CONFIG.maxRetries` (2) on network errors, HTTP 5xx and 429 with exponential backoff (1 s, 2 s base + up to 500 ms jitter); 429 honors `Retry-After` (seconds or HTTP date, capped at 30 s, default 2 s). Non-retryable 4xx throw immediately. All dependencies (`fetchImpl`, `sleepImpl`, `timeoutMs`, `maxRetries`) injectable for deterministic tests.
 - **Terminal & Test Outputs:**

@@ -32,7 +32,7 @@ export function cacheGetStale(key, deps = {}) { /* ... */ }
 - [ ] **Automated Test Run:** `node --check js/core/cache.js`
 - [ ] **Behavioral Assertion:** Unit tests: fresh hit, expiry miss, stale retrieval, quota-error resilience (covered in T32).
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results
 
 - **Implementation Details:** Created `js/core/cache.js` with `CACHE_PREFIX = 'ski-cache-'`, a versioned schema marker (`ski-cache-version` = '1', mismatch clears all cache entries for bulk invalidation on app upgrade), `cacheSet(key, value, ttlMs, deps)` storing `{v, t, ttl}` JSON, `cacheGet(key, deps)` returning `{value, cachedAt} | null` (null when expired), and `cacheGetStale(key, deps)` ignoring TTL for offline/provider-failure fallback with "as of" labels. Quota/private-mode errors are handled by dropping the 5 oldest entries and retrying once, then failing silently as a cache miss. `storage` and `now` are injectable.
 - **Terminal & Test Outputs:**
