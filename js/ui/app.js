@@ -423,6 +423,27 @@ export async function initApp() {
     document.addEventListener('languageChanged', () => {
       render();
     });
+
+    // Service-worker update hook: no-op until the service worker (Task 28)
+    // provides an update-prompt API. Kept as a guarded extension point.
+    try {
+      const swHook = await import('../sw.js');
+      if (swHook && typeof swHook.registerUpdatePrompt === 'function') {
+        swHook.registerUpdatePrompt();
+      }
+    } catch {
+      // Service worker not present yet: nothing to do.
+    }
+
+    // iOS install hint: guarded dynamic import; module may not exist yet.
+    try {
+      const iosHint = await import('./iosHint.js');
+      if (iosHint && typeof iosHint.initIosHint === 'function') {
+        iosHint.initIosHint();
+      }
+    } catch {
+      // iOS hint module not present yet: nothing to do.
+    }
   } catch (err) {
     console.error('Skiwetter: initialization failed.', err);
     renderFatalError('errors.generic');

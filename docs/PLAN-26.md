@@ -7,7 +7,7 @@ apply as defined in `docs/PLAN.md` (§3, §4).
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(subtasks 26.1–26.7 completed; 26.8 still open)_
+- **Current Status:** [X] Completed _(all subtasks 26.1–26.8 completed; automated checks pass, manual browser assertions pending)_
 - **Target File:** `js/ui/app.js` (single file for all subtasks)
 - **Prerequisites:** PLAN-20, PLAN-21, PLAN-22, PLAN-23, PLAN-24, PLAN-25 (all `[X] Completed`)
 - **Global Invariants (apply to every subtask):**
@@ -30,7 +30,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **26.5:** Detail screen wiring (back, refresh, rescan, edit, rename, remove) -> `docs/PLAN-26.5.md` (target: `js/ui/app.js`; prereq: 26.1, 26.3)
 - [X] **26.6:** Add-favorite flow (picker → identify → confirm → stations → save → refresh → detail) -> `docs/PLAN-26.6.md` (target: `js/ui/app.js`; prereq: 26.1, 26.3, 26.4)
 - [X] **26.7:** Error boundary and localized fatal error screen -> `docs/PLAN-26.7.md` (target: `js/ui/app.js`; prereq: 26.1)
-- [ ] **26.8:** Optional integration hooks (SW update prompt T28, iOS hint T29) + full verification -> `docs/PLAN-26.8.md` (target: `js/ui/app.js`; prereq: 26.1–26.7)
+- [X] **26.8:** Optional integration hooks (SW update prompt T28, iOS hint T29) + full verification -> `docs/PLAN-26.8.md` (target: `js/ui/app.js`; prereq: 26.1–26.7)
 
 ## 2. Execution Results
 
