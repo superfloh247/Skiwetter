@@ -18,7 +18,9 @@ import { refreshAll, refreshFavorite } from '../core/refresh.js';
 import { renderFavorites } from './favorites.js';
 import { renderDetail } from './detail.js';
 import { setupPullToRefresh } from './ptr.js';
-import { confirmDialog, promptName, editStationCoords } from './dialog.js';
+import { openPicker } from './picker.js';
+import { confirmDialog, promptName, editStationCoords, chooseCandidate } from './dialog.js';
+import { identifyResort } from '../core/geo.js';
 import { fetchSkiAreaData } from '../api/overpass.js';
 import { detectStations } from '../core/stations.js';
 import { CONFIG } from '../config.js';
@@ -32,6 +34,7 @@ export const state = {
 
 let mainEl = null;
 let ptrCleanup = null;
+let pickerCleanup = null;
 
 function buildShell(root) {
   const header = document.createElement('header');
@@ -105,8 +108,7 @@ function renderFavoritesScreen() {
       showScreen('detail', { favoriteId: fav.id });
     },
     onAdd: () => {
-      // Add flow is wired in a later step.
-      showScreen('picker');
+      startAddFlow();
     },
     onRemove: async (fav) => {
       const ok = await confirmDialog({
@@ -254,13 +256,85 @@ async function editStations(fav) {
   }
 }
 
-function renderPickerScreen() {}
+function renderPickerScreen() {
+  pickerCleanup = openPicker(mainEl, {
+    onConfirm: (coords) => {
+      startAddFlow(coords);
+    },
+    onCancel: () => {
+      showScreen('favorites');
+    },
+  });
+}
+
+// Add-favorite pipeline: identify -> disambiguate -> name -> detect stations
+// -> save -> refresh -> detail. Overpass is queried here, never during refresh.
+async function startAddFlow(coords) {
+  const { lat, lon } = coords;
+  let candidate;
+  try {
+    const { candidates, selected } = await identifyResort({ lat, lon });
+    if (candidates.length === 0) {
+      await confirmDialog({
+        titleKey: 'errors.unavailable',
+        messageKey: 'errors.generic',
+        confirmKey: 'dialog.ok',
+      });
+      showScreen('favorites');
+      return;
+    }
+    candidate = selected || (await chooseCandidate({
+      titleKey: 'picker.candidates',
+      candidates,
+    }));
+  } catch {
+    await confirmDialog({
+      titleKey: 'errors.unavailable',
+      messageKey: 'errors.generic',
+      confirmKey: 'dialog.ok',
+    });
+    showScreen('favorites');
+    return;
+  }
+  if (!candidate) {
+    showScreen('favorites');
+    return;
+  }
+
+  const name = await promptName({
+    titleKey: 'picker.nameLabel',
+    initial: candidate.name || '',
+  });
+  if (!name) {
+    showScreen('favorites');
+    return;
+  }
+
+  const elements = candidate.component.nodes.concat(candidate.component.ways);
+  const { stations } = await detectStations({ elements, lat, lon });
+  const favorite = {
+    id: crypto.randomUUID(),
+    name,
+    coordinate: { lat, lon },
+    stations,
+    createdAt: new Date().toISOString(),
+  };
+  state.favorites = saveFavorite(favorite);
+
+  const result = await refreshFavorite(favorite);
+  state.results[favorite.id] = result;
+  showScreen('detail', { favoriteId: favorite.id });
+}
 
 export function showScreen(name, params) {
   state.screen = name;
   if (ptrCleanup) {
     ptrCleanup();
     ptrCleanup = null;
+  }
+  if (pickerCleanup) {
+    pickerCleanup();
+    pickerCleanup = null;
   }
   if (mainEl) {
     mainEl.textContent = '';
