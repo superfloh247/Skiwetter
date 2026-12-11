@@ -69,7 +69,7 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 - [X] **Task 27:** PWA: manifest, icons, iOS meta tags → Target File: `manifest.webmanifest` -> Added relative-path web manifest, self-authored SVG/PNG icon set (192/512/maskable/180), and iOS/theme-color meta tags in index.html
 - [X] **Task 28:** Service worker with versioned app-shell cache → Target File: `sw.js` → Implemented versioned cache `skiwetter-v1`, full shell precache, network-first navigations, cache-first static assets, update-ready notification, and `registerUpdatePrompt()` hook; `node --check sw.js` passes.
 - [X] **Task 29:** iOS install hint → Target File: `js/ui/iosHint.js` → Implemented `initIosHint`, `isIosSafari`, `isStandalone` with persisted dismissal flag; `node --check js/ui/iosHint.js` passes.
-- [ ] **Task 30:** Footer, attribution/about section, Ko-fi link → Target File: `js/ui/app.js`
+- [/] **Task 30:** Footer, attribution/about section, Ko-fi link → Target File: `js/ui/app.js`
 - [ ] **Task 31:** Fixed test coordinate integration tests (mocked + opt-in live) → Target File: `tests/integration.test.js`
 - [ ] **Task 32:** Core domain unit tests (geo, stations, forecast, snow, store) → Target File: `tests/core.test.js`
 - [ ] **Task 33:** UI/behavior unit tests (theme, PTR, standalone, subpath, config) → Target File: `tests/ui.test.js`
