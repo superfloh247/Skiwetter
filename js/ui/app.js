@@ -424,8 +424,8 @@ export async function initApp() {
       render();
     });
 
-    // Service-worker update hook: no-op until the service worker (Task 28)
-    // provides an update-prompt API. Kept as a guarded extension point.
+    // Service-worker update hook: guarded dynamic import; module may not
+    // exist yet. Kept as a guarded extension point.
     try {
       const swHook = await import('../sw.js');
       if (swHook && typeof swHook.registerUpdatePrompt === 'function') {
