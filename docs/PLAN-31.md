@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress
 - **Target File:** `tests/integration.test.js`
 - **Prerequisites:** PLAN-15, PLAN-16, PLAN-17
 

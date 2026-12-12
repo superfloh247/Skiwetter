@@ -70,7 +70,7 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 - [X] **Task 28:** Service worker with versioned app-shell cache → Target File: `sw.js` → Implemented versioned cache `skiwetter-v1`, full shell precache, network-first navigations, cache-first static assets, update-ready notification, and `registerUpdatePrompt()` hook; `node --check sw.js` passes.
 - [X] **Task 29:** iOS install hint → Target File: `js/ui/iosHint.js` → Implemented `initIosHint`, `isIosSafari`, `isStandalone` with persisted dismissal flag; `node --check js/ui/iosHint.js` passes.
 - [X] **Task 30:** Footer, attribution/about section, Ko-fi link → Target File: `js/ui/app.js` → Implemented `renderFooter()`/`renderAbout()` with six attributions, Ko-fi link from CONFIG and Leaflet licence link; `node --check js/ui/app.js` passes.
-- [ ] **Task 31:** Fixed test coordinate integration tests (mocked + opt-in live) → Target File: `tests/integration.test.js`
+- [/] **Task 31:** Fixed test coordinate integration tests (mocked + opt-in live) → Target File: `tests/integration.test.js`
 - [ ] **Task 32:** Core domain unit tests (geo, stations, forecast, snow, store) → Target File: `tests/core.test.js`
 - [ ] **Task 33:** UI/behavior unit tests (theme, PTR, standalone, subpath, config) → Target File: `tests/ui.test.js`
 - [ ] **Task 34:** README.md (entirely German) → Target File: `README.md`
