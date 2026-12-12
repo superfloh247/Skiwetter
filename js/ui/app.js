@@ -33,6 +33,7 @@ export const state = {
 };
 
 let mainEl = null;
+let footerEl = null;
 let ptrCleanup = null;
 let pickerCleanup = null;
 
@@ -43,9 +44,13 @@ function buildShell(root) {
   const main = document.createElement('main');
   main.className = 'app-main';
 
+  const footer = document.createElement('footer');
+  footer.className = 'footer';
+
   root.appendChild(header);
   root.appendChild(main);
-  return { header, main };
+  root.appendChild(footer);
+  return { header, main, footer };
 }
 
 function renderHeader(container) {
@@ -92,6 +97,92 @@ function renderHeader(container) {
   container.appendChild(refreshButton);
 }
 
+function renderFooter() {
+  if (!footerEl) return;
+  footerEl.textContent = '';
+
+  const attributionLink = document.createElement('a');
+  attributionLink.href = '#about';
+  attributionLink.textContent = t('footer.attribution');
+  attributionLink.addEventListener('click', (event) => {
+    event.preventDefault();
+    renderAbout();
+  });
+  footerEl.appendChild(attributionLink);
+
+  const kofiLink = document.createElement('a');
+  kofiLink.className = 'kofi-link';
+  kofiLink.href = CONFIG.kofiUrl;
+  kofiLink.target = '_blank';
+  kofiLink.rel = 'noopener';
+  kofiLink.textContent = t('footer.kofi');
+  footerEl.appendChild(kofiLink);
+
+  const sources = document.createElement('p');
+  sources.className = 'footer-sources';
+  sources.textContent = t('footer.dataSources');
+  footerEl.appendChild(sources);
+}
+
+// About section: full attributions per data source (REQ-ATTR-01), rendered
+// as a dialog so the footer stays visible on every screen.
+function renderAbout() {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'about-dialog';
+
+  const title = document.createElement('h2');
+  title.className = 'about-title';
+  title.textContent = t('about.title');
+  dialog.appendChild(title);
+
+  const description = document.createElement('p');
+  description.textContent = t('about.description');
+  dialog.appendChild(description);
+
+  const dataNote = document.createElement('p');
+  dataNote.textContent = t('about.dataNote');
+  dialog.appendChild(dataNote);
+
+  const list = document.createElement('ul');
+  list.className = 'about-section';
+  for (const key of [
+    'about.osm',
+    'about.nominatim',
+    'about.overpass',
+    'about.openMeteo',
+    'about.geosphere',
+    'about.tiles',
+    'about.leaflet',
+  ]) {
+    const item = document.createElement('li');
+    item.textContent = t(key);
+    if (key === 'about.leaflet') {
+      const licenceLink = document.createElement('a');
+      licenceLink.href = new URL('./vendor/leaflet/LICENSE', import.meta.url).href;
+      licenceLink.textContent = t('footer.attribution');
+      item.appendChild(licenceLink);
+    }
+    list.appendChild(item);
+  }
+  dialog.appendChild(list);
+
+  const modelledNote = document.createElement('p');
+  modelledNote.textContent = t('about.modelledNote');
+  dialog.appendChild(modelledNote);
+
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.className = 'button ghost';
+  closeButton.textContent = t('dialog.close');
+  closeButton.addEventListener('click', () => {
+    dialog.close();
+  });
+  dialog.appendChild(closeButton);
+
+  document.body.appendChild(dialog);
+  dialog.showModal();
+}
+
 function render() {
   try {
     showScreen(state.screen);
@@ -132,6 +223,7 @@ function renderFatalError(messageKey) {
     window.location.reload();
   });
   root.appendChild(reloadButton);
+  renderFooter();
 }
 
 // Per-screen render functions; filled by later subtasks.
@@ -410,9 +502,11 @@ export async function initApp() {
     state.favorites = loadFavorites();
 
     const root = document.getElementById('app');
-    const { header, main } = buildShell(root);
+    const { header, main, footer } = buildShell(root);
     mainEl = main;
+    footerEl = footer;
     renderHeader(header);
+    renderFooter();
     render();
 
     window.addEventListener('popstate', (event) => {
@@ -422,6 +516,7 @@ export async function initApp() {
 
     document.addEventListener('languageChanged', () => {
       render();
+      renderFooter();
     });
 
     // Service-worker update hook: guarded dynamic import; module may not

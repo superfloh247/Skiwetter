@@ -2,7 +2,7 @@
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [/] In Progress
+- **Current Status:** [X] Completed
 - **Target File:** `js/ui/app.js`
 - **Prerequisites:** PLAN-26
 
@@ -33,11 +33,13 @@ function renderAbout() { /* ... */ }
 
 ## 6. Execution Results
 
-- **Implementation Details:** _[Developer Agent]_
+- **Implementation Details:** Added `renderFooter()` and `renderAbout()` to `js/ui/app.js`. `buildShell()` now creates a `<footer class="footer">` appended to `#app` alongside header and main, stored in a module-level `footerEl`. `renderFooter()` renders three localized elements: an attribution link (`footer.attribution`) that opens the about dialog on click, a Ko-fi link (`footer.kofi`) whose `href` is taken verbatim from `CONFIG.kofiUrl` (`https://ko-fi.com/florian500`) with `target="_blank"` and `rel="noopener"`, and a data-sources line (`footer.dataSources`). `renderAbout()` builds a native `<dialog>` (`about-dialog`) with `about.title`, `about.description`, `about.dataNote`, a `ul.about-section` list of seven attribution items (`about.osm`, `about.nominatim`, `about.overpass`, `about.openMeteo`, `about.geosphere`, `about.tiles`, `about.leaflet`), the `about.modelledNote` paragraph, and a `dialog.close` button; the Leaflet item carries a licence link resolved via `new URL('./vendor/leaflet/LICENSE', import.meta.url)` to `vendor/leaflet/LICENSE` (BSD-2-Clause). The footer is rendered once in `initApp()` after `buildShell`, re-rendered on `languageChanged`, and also rendered on the fatal-error screen, so it stays visible on all screens including detail and picker (the shell footer is outside `mainEl`, which is cleared per screen). All strings come from `t(key)`; no hardcoded URLs.
+
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent]
+$ node --check js/ui/app.js && echo "syntax OK"
+syntax OK
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+- **Discovered Anomalies/Edge Cases:** The spec (section 3, item 1) references a `footer.sources` dictionary key, but the dictionaries (`js/i18n/de.js`, `js/i18n/en.js`) only provide `footer.attribution`, `footer.kofi` and `footer.dataSources` — the data-sources line was implemented with `footer.dataSources` instead. The about dialog uses the existing `dialog.close` key for its close button. The first edit accidentally removed the `function render()` header line, causing a `SyntaxError: Unexpected token '}'` at line 191; this was fixed by restoring the function header, after which `node --check` passed.
