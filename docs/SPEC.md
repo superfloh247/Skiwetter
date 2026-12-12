@@ -20,7 +20,7 @@ sources; never fabricate data.
 
 ## 2. Requirements
 
-Stable IDs. Every ID is traced to at least one task in `docs/IMPLEMENTATION-PLAN.md`.
+Stable IDs.
 
 ### 2.1 Technology & hosting
 
@@ -283,7 +283,7 @@ manifest.webmanifest
 vendor/leaflet/     Leaflet 1.9.4 (js, css, images, LICENSE)
 icons/              app icons
 tests/              *.test.js (node:test) + fixtures/
-docs/               SPEC.md, API-RESEARCH.md, IMPLEMENTATION-PLAN.md
+docs/               SPEC.md, API-RESEARCH.md
 ```
 
 Data flow: UI → core modules → api clients → fetcher (timeout/retry) → network.
