@@ -1,46 +1,50 @@
-# Task Spec: PLAN-32 - Core domain unit tests
+# Task Spec: PLAN-32 - Core domain unit tests (Subtask Registry)
 
-## 1. Task Lifecycle Metadata
+This file is the **subtask registry** for Task 32. The task is split into small, atomic
+subtasks 32.1–32.9, each specified in its own file `docs/PLAN-32.<n>.md`. The global
+lifecycle, Consistency Audit & Recovery Protocol and Definition of Done apply as defined
+in `docs/PLAN.md` (§3, §4).
 
-- **Current Status:** [ ] Open
-- **Target File:** `tests/core.test.js`
-- **Prerequisites:** PLAN-14, PLAN-15, PLAN-16, PLAN-17, PLAN-18
+Task 32 covers **unit-level** behaviour of the core domain modules (pure functions and
+injected-dependency behaviour). The end-to-end pipelines at the fixed test coordinate are
+covered by Task 31; subtasks here must not duplicate those assertions.
 
-## 2. Context Isolation Boundary
+## 0. Task-Level Metadata
 
-- **Inbound Signals:** All core modules + API clients with injected fake fetch/storage/clock; fixtures.
-- **Outbound Signals:** Test results via `node:test`.
-- **Crucial Symbols to Reference:** `makeFakeStorage()`, `makeFakeFetch(routes)`, `makeFakeClock(startIso)`, module imports from `js/core/*` and `js/api/*`.
+- **Current Status:** [ ] Open _(no subtask has been executed; `tests/core.test.js` does
+  not exist in the repository)_
+- **Target File:** `tests/core.test.js` (single file for all subtasks)
+- **Prerequisites:** PLAN-14, PLAN-15, PLAN-16, PLAN-17, PLAN-18, PLAN-08, PLAN-09
+  (all `[X] Completed`); PLAN-31.1 for the shared helpers
+- **Global Invariants (apply to every subtask):**
+  - Unit tests use synthetic inputs built in the test file; fixtures are used only where
+    a subtask explicitly names them.
+  - No network access: every client call is injected (`fetchImpl`, `fetchJson`,
+    `fetchElevation`, `fetchForecast`, `fetchSynop`, `fetchSnowgridDepth`, `storage`,
+    `now`, `sleepImpl`).
+  - Assertions derive expected values from the inputs given to the function, never from
+    hardcoded resort/station names.
+  - Runner: `node:test` with `assert`; no external dependencies; no framework.
+  - Final deliverables must never reference `PLAN.md`, any `PLAN-<taskID>.md` file or
+    task IDs.
 
-## 3. Atomic Execution Instructions
+## 1. Subtask Registry
 
-1. Test helpers: fake localStorage (Map-backed), fake fetch routing by URL pattern to fixture JSON, fake clock.
-2. Cover (SPEC §10 checklist): resort identification (single + multi-component); lift/station filtering (non-passenger excluded); valley/summit by elevation; mid selection + derived mid; missing names → generated labels; missing elevations → fallback + flags; neighboring resort separation; daily snowfall aggregation (hourly sum authoritative); morning/afternoon icon severity; snowfall unit conversion (m→cm exact); freezing level median + labeling (never "snow line"); missing/stale snow (all three kinds + thresholds); favorites persistence round-trip + corrupt recovery; cache TTL behavior; fetcher timeout/retry/429; client normalization from fixtures.
-3. Every test deterministic (no real network, no real timers).
+_Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtask
+`In Progress` at a time. Run the Consistency Audit (PLAN.md §4) before starting any
+subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
-## 4. Architectural Blueprint (Skeleton Snippet)
+- [ ] **32.1:** Geo clustering and candidate scoring unit tests -> `docs/PLAN-32.1.md` (target: `tests/core.test.js`; prereq: 31.1)
+- [ ] **32.2:** Station filtering and lift attachment unit tests -> `docs/PLAN-32.2.md` (target: `tests/core.test.js`; prereq: 31.1, 32.1)
+- [ ] **32.3:** Valley / summit / mid selection unit tests -> `docs/PLAN-32.3.md` (target: `tests/core.test.js`; prereq: 31.1, 32.2)
+- [ ] **32.4:** Elevation resolution and gap reporting unit tests -> `docs/PLAN-32.4.md` (target: `tests/core.test.js`; prereq: 31.1, 32.2)
+- [ ] **32.5:** Forecast aggregation and weather grouping unit tests -> `docs/PLAN-32.5.md` (target: `tests/core.test.js`; prereq: 31.1)
+- [ ] **32.6:** Snow source priority, staleness and unit conversion unit tests -> `docs/PLAN-32.6.md` (target: `tests/core.test.js`; prereq: 31.1, 32.5)
+- [ ] **32.7:** Favorites persistence and TTL cache unit tests -> `docs/PLAN-32.7.md` (target: `tests/core.test.js`; prereq: 31.1)
+- [ ] **32.8:** Fetcher retry/timeout/429 and client normalization unit tests -> `docs/PLAN-32.8.md` (target: `tests/core.test.js`; prereq: 31.1)
+- [ ] **32.9:** SPEC §10 checklist mapping and core suite verification -> `docs/PLAN-32.9.md` (target: `tests/core.test.js`; prereq: 32.1–32.8)
 
-```js
-import { test, describe } from 'node:test';
-import assert from 'node:assert';
-// fake helpers + module imports
+## 2. Execution Results
 
-describe('station detection', () => { /* ... */ });
-describe('forecast aggregation', () => { /* ... */ });
-```
-
-## 5. Local Verification & Acceptance Criteria
-
-- [ ] **Automated Test Run:** `npm test`
-- [ ] **Behavioral Assertion:** All core tests pass offline; each SPEC §10 checklist item maps to at least one named test.
-
-## 6. Execution Results
-
-- **Implementation Details:** _[Developer Agent]_
-- **Terminal & Test Outputs:**
-
-```text
-[Developer Agent]
-```
-
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+_Per-subtask results are documented in section 6 of each `docs/PLAN-32.<n>.md` file
+(never fabricate results). This registry only tracks status._

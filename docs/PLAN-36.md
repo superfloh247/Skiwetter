@@ -1,49 +1,42 @@
-# Task Spec: PLAN-36 - Final acceptance testing
+# Task Spec: PLAN-36 - Final verification against SPEC §10 (Subtask Registry)
 
-## 1. Task Lifecycle Metadata
+This file is the **subtask registry** for Task 36. The task is split into small, atomic
+subtasks 36.1–36.6, each specified in its own file `docs/PLAN-36.<n>.md`. The global
+lifecycle, Consistency Audit & Recovery Protocol and Definition of Done apply as defined
+in `docs/PLAN.md` (§3, §4).
 
-- **Current Status:** [ ] Open
-- **Target File:** `docs/SPEC.md`
-- **Prerequisites:** PLAN-35
+Task 36 is the closing verification pass: it proves the implementation satisfies the SPEC
+§10 coverage checklist, runs the manual browser checks, reconciles every task status, and
+audits deliverable hygiene. It must not introduce new features.
 
-## 2. Context Isolation Boundary
+## 0. Task-Level Metadata
 
-- **Inbound Signals:** Complete app, deployed site, all test suites.
-- **Outbound Signals:** Acceptance report (in task execution results + README/SPEC sync); final commit.
-- **Crucial Symbols to Reference:** Brief §6 Definition of Done + Final QA checklist; VS Code integrated browser; mobile viewport emulation.
+- **Current Status:** [ ] Open _(no subtask has been executed)_
+- **Target File:** `docs/SPEC.md` §10 (read-only reference); verification results are
+  recorded in each subtask's section 6
+- **Prerequisites:** PLAN-31, PLAN-32, PLAN-33, PLAN-34, PLAN-35 (all suites, README and CI
+  must exist)
+- **Global Invariants (apply to every subtask):**
+  - Verification only: production code changes are allowed solely to fix a genuine failure
+    discovered by a verification step, and each such fix must be documented in section 6.
+  - Results must be recorded honestly, including failures and anything that cannot be
+    verified in this environment.
+  - Deliverables must never reference `PLAN.md`, any `PLAN-<taskID>.md` file or task IDs.
 
-## 3. Atomic Execution Instructions
+## 1. Subtask Registry
 
-1. Run full automated suite (`npm test`) — green required.
-2. VS Code browser manual pass at mobile viewport (390×844): startup, favorites rendering, picker map + coordinate selection at TEST_COORDINATE, resort confirm, station detection results, detail screen, forecast tabs, DE/EN switch (instant, persisted), light/dark toggle + system auto, pull-to-refresh (desktop simulation), footer/about/Ko-fi, iOS hint suppression logic, console clean, network requests to expected origins only.
-3. Verify squircle rendering where supported and plain-radius fallback otherwise.
-4. Verify offline app shell (SW) and "as of" stale labels.
-5. Verify README entirely German and accurate; SPEC/plan statuses synchronized.
-6. Confirm: no framework/backend/API key/runtime Node dependency; no unused code/deps; `node_modules` not deployed.
-7. Document everything that could not be verified (especially iOS-specific: standalone PTR feel, home-screen install, safe areas, storage eviction).
-8. Final commit with all plan statuses updated.
+_Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtask
+`In Progress` at a time. Run the Consistency Audit (PLAN.md §4) before starting any
+subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
-## 4. Architectural Blueprint (Skeleton Snippet)
+- [ ] **36.1:** Full automated suite run and syntax checks -> `docs/PLAN-36.1.md` (target: `tests/integration.test.js`)
+- [ ] **36.2:** SPEC §10 coverage checklist audit -> `docs/PLAN-36.2.md` (target: `docs/SPEC.md` §10, read-only)
+- [ ] **36.3:** Manual browser verification at the fixed coordinate -> `docs/PLAN-36.3.md` (target: `index.html`)
+- [ ] **36.4:** iOS-specific behaviours documented as unverifiable -> `docs/PLAN-36.4.md` (target: `README.md`)
+- [ ] **36.5:** Deliverable hygiene audit (no plan references, no fabricated data, attribution, CSP) -> `docs/PLAN-36.5.md` (target: `index.html`)
+- [ ] **36.6:** Task registry reconciliation and final consistency audit -> `docs/PLAN-36.6.md` (target: `docs/PLAN.md`)
 
-```markdown
-## Acceptance Report
-- [x] Automated tests green
-- [x] Manual pass DE/EN, light/dark
-- [ ] iOS-specific items documented as unverifiable
-```
+## 2. Execution Results
 
-## 5. Local Verification & Acceptance Criteria
-
-- [ ] **Automated Test Run:** `npm test`
-- [ ] **Behavioral Assertion:** Every brief §6 DoD item either verified or explicitly documented as unverifiable; repository state clean (git status clean, tests green).
-
-## 6. Execution Results
-
-- **Implementation Details:** _[Developer Agent]_
-- **Terminal & Test Outputs:**
-
-```text
-[Developer Agent]
-```
-
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+_Per-subtask results are documented in section 6 of each `docs/PLAN-36.<n>.md` file
+(never fabricate results). This registry only tracks status._

@@ -1,48 +1,48 @@
-# Task Spec: PLAN-33 - UI/behavior unit tests
+# Task Spec: PLAN-33 - UI/behavior unit tests (Subtask Registry)
 
-## 1. Task Lifecycle Metadata
+This file is the **subtask registry** for Task 33. The task is split into small, atomic
+subtasks 33.1–33.7, each specified in its own file `docs/PLAN-33.<n>.md`. The global
+lifecycle, Consistency Audit & Recovery Protocol and Definition of Done apply as defined
+in `docs/PLAN.md` (§3, §4).
 
-- **Current Status:** [ ] Open
-- **Target File:** `tests/ui.test.js`
-- **Prerequisites:** PLAN-20, PLAN-24, PLAN-28, PLAN-29
+Task 33 covers browser-facing behaviour that is testable through injected dependencies
+(theme, pull-to-refresh, standalone detection, i18n, localized formatting) plus static
+subpath-safety and config assertions. iOS-specific behaviours that cannot be verified in
+this environment are documented as unverifiable rather than asserted.
 
-## 2. Context Isolation Boundary
+## 0. Task-Level Metadata
 
-- **Inbound Signals:** UI modules with injected fake document/matchMedia/storage/navigator; synthetic touch events.
-- **Outbound Signals:** Test results via `node:test`.
-- **Crucial Symbols to Reference:** `initTheme`/`resolveTheme`, `setupPullToRefresh`, `isStandalone`, `detectLanguage`/`setLanguage` persistence, `CONFIG` frozen check, relative-path check on index.html/manifest/sw.
+- **Current Status:** [ ] Open _(no subtask has been executed; `tests/ui.test.js` does not
+  exist in the repository)_
+- **Target File:** `tests/ui.test.js` (single file for all subtasks)
+- **Prerequisites:** PLAN-20, PLAN-24, PLAN-28, PLAN-29, PLAN-04, PLAN-05, PLAN-07
+  (all `[X] Completed`); PLAN-31.1 for the shared helpers
+- **Global Invariants (apply to every subtask):**
+  - `js/ui/ptr.js` and `js/ui/iosHint.js` import `t`, so the test file must call
+    `registerDictionaries({ de, en })` (or `initI18n`) before exercising them.
+  - Modules that read global `document`/`window` are exercised via `installGlobals()` from
+    `tests/helpers.js`, with `restore()` called after each test.
+  - No network access; no real browser required.
+  - Assertions compare against dictionary keys and config values, never against literal
+    user-visible text copied from the dictionaries.
+  - Final deliverables must never reference `PLAN.md`, any `PLAN-<taskID>.md` file or
+    task IDs.
 
-## 3. Atomic Execution Instructions
+## 1. Subtask Registry
 
-1. Theme: resolveTheme matrix (auto/light/dark × system light/dark); system change updates attribute; persistence overrides.
-2. PTR: synthetic touch sequences — no trigger when scrolled down; trigger past 80 px threshold; no trigger while in flight; completion feedback fires callback.
-3. Standalone detection: iOS Safari + standalone matrix; hint visibility rules incl. dismissal persistence.
-4. i18n behavior: detection de/en; explicit selection overrides detection; persistence across "restarts" (fresh init with same fake storage); `languageChanged` event fires.
-5. Subpath compatibility: scan index.html, manifest.webmanifest, sw.js for absolute asset paths (`src="/`, `href="/`, `start_url: "/"`) — assert none.
-6. Config: `CONFIG.kofiUrl` exact value; frozen.
-7. Localized formatting: `Intl.NumberFormat('de')` decimal comma vs `en` decimal point for a sample value; `Intl.DateTimeFormat` short dates differ by locale.
+_Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtask
+`In Progress` at a time. Run the Consistency Audit (PLAN.md §4) before starting any
+subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
-## 4. Architectural Blueprint (Skeleton Snippet)
+- [ ] **33.1:** Theme module unit tests (auto/light/dark, system reaction) -> `docs/PLAN-33.1.md` (target: `tests/ui.test.js`; prereq: 31.1)
+- [ ] **33.2:** Pull-to-refresh synthetic touch tests -> `docs/PLAN-33.2.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.1)
+- [ ] **33.3:** Standalone detection and iOS install hint tests -> `docs/PLAN-33.3.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.1)
+- [ ] **33.4:** i18n behaviour tests (detection, override, interpolation, events) -> `docs/PLAN-33.4.md` (target: `tests/ui.test.js`; prereq: 31.1)
+- [ ] **33.5:** Localized formatting tests (numbers, dates, units) -> `docs/PLAN-33.5.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.4)
+- [ ] **33.6:** Subpath compatibility scan of index.html, manifest and sw.js -> `docs/PLAN-33.6.md` (target: `tests/ui.test.js`; prereq: 31.1)
+- [ ] **33.7:** Config assertions and UI suite verification -> `docs/PLAN-33.7.md` (target: `tests/ui.test.js`; prereq: 33.1–33.6)
 
-```js
-import { test, describe } from 'node:test';
-describe('theme', () => { /* ... */ });
-describe('pull-to-refresh', () => { /* ... */ });
-describe('subpath safety', () => { /* ... */ });
-```
+## 2. Execution Results
 
-## 5. Local Verification & Acceptance Criteria
-
-- [ ] **Automated Test Run:** `npm test`
-- [ ] **Behavioral Assertion:** All UI/behavior tests pass; subpath scan fails if any absolute path is introduced.
-
-## 6. Execution Results
-
-- **Implementation Details:** _[Developer Agent]_
-- **Terminal & Test Outputs:**
-
-```text
-[Developer Agent]
-```
-
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+_Per-subtask results are documented in section 6 of each `docs/PLAN-33.<n>.md` file
+(never fabricate results). This registry only tracks status._

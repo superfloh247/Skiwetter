@@ -1,49 +1,47 @@
-# Task Spec: PLAN-34 - README.md (entirely German)
+# Task Spec: PLAN-34 - README.md entirely in German (Subtask Registry)
 
-## 1. Task Lifecycle Metadata
+This file is the **subtask registry** for Task 34. The task is split into small, atomic
+subtasks 34.1–34.9, each specified in its own file `docs/PLAN-34.<n>.md`. The global
+lifecycle, Consistency Audit & Recovery Protocol and Definition of Done apply as defined
+in `docs/PLAN.md` (§3, §4).
 
-- **Current Status:** [ ] Open
-- **Target File:** `README.md`
-- **Prerequisites:** PLAN-31, PLAN-32, PLAN-33
+`README.md` does not exist yet. Every subtask appends one section to the same file, so the
+sections must be written in the registry order to produce a coherent document.
 
-## 2. Context Isolation Boundary
+## 0. Task-Level Metadata
 
-- **Inbound Signals:** Actual implemented state of the app (source of truth), SPEC, API-RESEARCH, live integration test findings.
-- **Outbound Signals:** German README describing the real app.
-- **Crucial Symbols to Reference:** Required sections (brief §5): Projektübersicht, Funktionen, Technologie, Datenquellen und APIs, Architektur, Lokale Entwicklung, GitHub-Pages-Deployment, Installation als PWA, Sprachen und Übersetzungen, Tests, Lizenzen und Quellenangaben (incl. Ko-fi), Bekannte Einschränkungen.
+- **Current Status:** [ ] Open _(no subtask has been executed; `README.md` does not exist)_
+- **Target File:** `README.md` (single file for all subtasks)
+- **Prerequisites:** PLAN-31, PLAN-32, PLAN-33 (test suites must exist so the README can
+  describe the real test commands), PLAN-07 (config), PLAN-30 (footer/attribution)
+- **Global Invariants (apply to every subtask):**
+  - The entire README is written in **German** (REQ: Task 34). Technical terms and API
+    names stay as-is.
+  - Every factual claim must match the actual repository: file names, commands, endpoints,
+    licence names, TTL values, the Ko-fi URL.
+  - Never invent data sources, URLs or licence terms; take them from `docs/API-RESEARCH.md`
+    and `js/config.js`.
+  - The README must never reference `PLAN.md`, any `PLAN-<taskID>.md` file or task IDs.
+  - No markdown links to files inside `docs/` are required; describe content instead of
+    linking to planning artifacts.
 
-## 3. Atomic Execution Instructions
+## 1. Subtask Registry
 
-1. Write entirely in German (technical names/URLs/licence names may stay as-is).
-2. Datenquellen section: per source purpose, data, endpoint/docs URL, licence, attribution, limitations, rate limits, direct browser access yes/no; distinguish measured (SYNOP) vs analysis (SNOWGRID) vs modelled (Open-Meteo).
-3. Privacy note: which data (coordinates) goes to which third party (Open-Meteo, GeoSphere, Overpass, Nominatim, OSM tiles).
-4. Tests section: `npm ci`, `npm test`, opt-in `SKI_LIVE_TESTS=1`; document live-test findings and data limitations.
-5. Bekannte Einschränkungen: incomplete OSM, unreliable elevations, missing snow reports, API limits, modelled vs measured snow, iOS offline limits, Safari vs home-screen localStorage separation, storage eviction, squircle fallback on iOS < 27.3.
-6. Deployment: step-by-step GitHub Pages incl. subpath verification.
-7. Describe only what is actually implemented — verify against the code.
+_Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtask
+`In Progress` at a time. Run the Consistency Audit (PLAN.md §4) before starting any
+subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
-## 4. Architectural Blueprint (Skeleton Snippet)
+- [ ] **34.1:** README skeleton, Projektübersicht and Funktionen -> `docs/PLAN-34.1.md` (target: `README.md`)
+- [ ] **34.2:** Technologie und Architektur section -> `docs/PLAN-34.2.md` (target: `README.md`; prereq: 34.1)
+- [ ] **34.3:** Datenquellen und APIs table -> `docs/PLAN-34.3.md` (target: `README.md`; prereq: 34.2)
+- [ ] **34.4:** Datenschutz section (which data goes to which third party) -> `docs/PLAN-34.4.md` (target: `README.md`; prereq: 34.3)
+- [ ] **34.5:** Lokale Entwicklung und Tests section -> `docs/PLAN-34.5.md` (target: `README.md`; prereq: 34.1)
+- [ ] **34.6:** GitHub Pages Deployment section -> `docs/PLAN-34.6.md` (target: `README.md`; prereq: 34.5)
+- [ ] **34.7:** PWA-Installation, Sprachen und Themes section -> `docs/PLAN-34.7.md` (target: `README.md`; prereq: 34.1, 34.6)
+- [ ] **34.8:** Lizenzen, Quellenangaben (Ko-fi) and Bekannte Einschränkungen -> `docs/PLAN-34.8.md` (target: `README.md`; prereq: 34.7)
+- [ ] **34.9:** README verification (German-only, factual accuracy, no plan references) -> `docs/PLAN-34.9.md` (target: `README.md`; prereq: 34.1–34.8)
 
-```markdown
-# Skiwetter
-## Projektübersicht
-## Funktionen
-## Technologie
-...
-```
+## 2. Execution Results
 
-## 5. Local Verification & Acceptance Criteria
-
-- [ ] **Automated Test Run:** `grep -cE "[äöüÄÖÜß]" README.md` (German content present)
-- [ ] **Behavioral Assertion:** Manual read-through: no English prose sections; all brief §5 sections present; claims match implementation.
-
-## 6. Execution Results
-
-- **Implementation Details:** _[Developer Agent]_
-- **Terminal & Test Outputs:**
-
-```text
-[Developer Agent]
-```
-
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+_Per-subtask results are documented in section 6 of each `docs/PLAN-34.<n>.md` file
+(never fabricate results). This registry only tracks status._
