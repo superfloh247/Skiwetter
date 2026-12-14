@@ -34,7 +34,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **31.3:** Mocked forecast + snow pipeline at the fixed coordinate -> `docs/PLAN-31.3.md` (target: `tests/integration.test.js`; prereq: 31.1, 31.2)
 - [X] **31.4:** Neighbouring-resort separation with the Seefeld fixture -> `docs/PLAN-31.4.md` (target: `tests/integration.test.js`; prereq: 31.1, 31.2)
 - [X] **31.5:** Sparse-area gap reporting with the Osttirol fixture -> `docs/PLAN-31.5.md` (target: `tests/integration.test.js`; prereq: 31.1, 31.2)
-- [/] **31.6:** Opt-in live integration section (`SKI_LIVE_TESTS=1`) -> `docs/PLAN-31.6.md` (target: `tests/integration.test.js`; prereq: 31.2, 31.3)
+- [X] **31.6:** Opt-in live integration section (`SKI_LIVE_TESTS=1`) -> `docs/PLAN-31.6.md` (target: `tests/integration.test.js`; prereq: 31.2, 31.3)
 - [ ] **31.7:** Integration suite verification and fixture coverage audit -> `docs/PLAN-31.7.md` (target: `tests/integration.test.js`; prereq: 31.1–31.6)
 
 ## 2. Execution Results

@@ -30,7 +30,8 @@ import {
   aggregateDailySnowfall,
   freshSnowWindowCm,
 } from '../js/core/forecast.js';
-import { normalizeForecast } from '../js/api/openMeteo.js';
+import { normalizeForecast, fetchForecast, fetchElevation } from '../js/api/openMeteo.js';
+import { fetchSkiAreaData, OverpassUnavailableError } from '../js/api/overpass.js';
 import de from '../js/i18n/de.js';
 import en from '../js/i18n/en.js';
 
@@ -998,4 +999,145 @@ test('refreshAll refreshes favorites without concurrent overlap', async () => {
   const third = await refreshAll([favA], deps);
   assert.strictEqual(forecastCalls.get(stationKey(stationFixture)), 2);
   assert.strictEqual(third[0].favoriteId, 'fav-a');
+});
+
+/**
+ * Opt-in live integration section. Nothing here runs unless the suite is
+ * started with SKI_LIVE_TESTS=1, so the default `npm test` run stays fully
+ * mocked and never touches the network. Live assertions deliberately avoid
+ * resort/station names and absolute values: public OSM and provider data
+ * change over time.
+ */
+const LIVE = process.env.SKI_LIVE_TESTS === '1';
+const LIVE_SKIP = LIVE ? false : 'SKI_LIVE_TESTS not set';
+
+/** Live results are fetched once and reused by the live tests below. */
+let liveAreaPromise = null;
+let liveStationsPromise = null;
+
+/**
+ * Provider instability (exhausted Overpass mirrors, rate limits) must skip a
+ * live test rather than fail it: the app under test behaves correctly, the
+ * public endpoint is simply unavailable right now.
+ * @param {import('node:test').TestContext} t
+ * @param {Promise<*>} promise
+ * @returns {Promise<*|undefined>} the resolved value, or undefined when skipped
+ */
+async function liveOrSkip(t, promise) {
+  try {
+    return await promise;
+  } catch (err) {
+    if (err instanceof OverpassUnavailableError) {
+      t.skip('Overpass instances unavailable — provider instability');
+      return undefined;
+    }
+    throw err;
+  }
+}
+
+async function liveArea() {
+  if (!liveAreaPromise) {
+    liveAreaPromise = fetchSkiAreaData({
+      lat: TEST_COORDINATE.lat,
+      lon: TEST_COORDINATE.lon,
+      radiusM: CONFIG.thresholds.resortRadiusM,
+    });
+  }
+  return liveAreaPromise;
+}
+
+async function liveStations() {
+  if (!liveStationsPromise) {
+    const elements = await liveArea();
+    liveStationsPromise = detectStations({
+      elements,
+      lat: TEST_COORDINATE.lat,
+      lon: TEST_COORDINATE.lon,
+    });
+  }
+  return liveStationsPromise;
+}
+
+test('live discovery at the fixed coordinate', { skip: LIVE_SKIP }, async (t) => {
+  const result = await liveOrSkip(t, identifyResort(TEST_COORDINATE));
+  if (!result) return;
+
+  assert.ok(Array.isArray(result.candidates), 'candidates must be an array');
+  assert.ok(result.candidates.length >= 1, 'at least one candidate must be found');
+  if (result.selected) {
+    assert.ok(result.selected.stationCount >= 1, 'the selected resort must have stations');
+    assert.ok(result.selected.score > 0, 'the selected resort must score above zero');
+  }
+});
+
+test('live station detection at the fixed coordinate', { skip: LIVE_SKIP }, async (t) => {
+  const detected = await liveOrSkip(t, liveStations());
+  if (!detected) return;
+
+  for (const station of detected.stations) {
+    assert.ok(Number.isFinite(station.coordinate.lat), 'latitude must be finite');
+    assert.ok(Number.isFinite(station.coordinate.lon), 'longitude must be finite');
+    assert.ok(
+      station.elevation === null || Number.isFinite(station.elevation),
+      'elevation must be a finite number or null'
+    );
+  }
+});
+
+test('live forecast at the fixed coordinate', { skip: LIVE_SKIP }, async () => {
+  // Independent of Overpass: the forecast endpoint is queried at the fixed
+  // coordinate directly so provider instability on one API cannot hide the
+  // other. Elevation is optional for the request.
+  const elevation = await fetchElevation(TEST_COORDINATE.lat, TEST_COORDINATE.lon).catch(() => null);
+
+  const forecast = await fetchForecast({
+    lat: TEST_COORDINATE.lat,
+    lon: TEST_COORDINATE.lon,
+    elevation,
+    days: 7,
+  });
+
+  assert.ok(forecast.hourly.length > 0, 'hourly values must be present');
+  assert.strictEqual(forecast.daily.length, 7, 'seven daily days must be present');
+
+  const processed = processForecast(forecast);
+  assert.strictEqual(processed.length, forecast.daily.length);
+  for (const day of processed) {
+    assert.ok(Number.isFinite(day.snowfallCm), 'daily snowfall must be numeric');
+  }
+});
+
+test('live snow reading at the fixed coordinate', { skip: LIVE_SKIP }, async () => {
+  // A detected station is preferred; when Overpass is unavailable the fixed
+  // coordinate itself is used so the snow chain is still exercised live.
+  let station = null;
+  try {
+    const detected = await liveStations();
+    station = detected.stations[0] ?? null;
+  } catch (err) {
+    if (!(err instanceof OverpassUnavailableError)) throw err;
+  }
+
+  let elevation = station ? station.elevation : null;
+  if (!Number.isFinite(elevation)) {
+    elevation = await fetchElevation(TEST_COORDINATE.lat, TEST_COORDINATE.lon).catch(() => null);
+  }
+
+  const target = station
+    ? station
+    : { coordinate: TEST_COORDINATE, elevation: Number.isFinite(elevation) ? elevation : null };
+
+  const result = await fetchStationSnow(target);
+
+  assert.ok('reading' in result, 'result must expose a reading');
+  assert.ok(typeof result.stale === 'boolean', 'result must expose a stale flag');
+  if (result.reading) {
+    assert.ok(Number.isFinite(result.reading.depthCm), 'depth must be finite');
+    assert.ok(result.reading.depthCm >= 0, 'depth must not be negative');
+    assert.ok(
+      ['measured', 'analysis', 'modelled'].includes(result.reading.kind),
+      'reading kind must be one of the known source kinds'
+    );
+    assert.ok(Number.isFinite(Date.parse(result.reading.timestamp)), 'timestamp must parse');
+  }
 });
