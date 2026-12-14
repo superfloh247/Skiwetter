@@ -7,7 +7,7 @@ in `docs/PLAN.md` (§3, §4).
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(subtasks 31.1–31.5 completed; 31.6 in progress; 31.7 open)_
+- **Current Status:** [X] Completed _(all subtasks 31.1–31.7 completed; mocked suite green with live tests skipped, opt-in live run documented)_
 - **Target File:** `tests/integration.test.js` (subtask 31.1 targets `tests/helpers.js`)
 - **Prerequisites:** PLAN-14, PLAN-15, PLAN-16, PLAN-17 (all `[X] Completed`)
 - **Global Invariants (apply to every subtask):**
@@ -35,7 +35,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **31.4:** Neighbouring-resort separation with the Seefeld fixture -> `docs/PLAN-31.4.md` (target: `tests/integration.test.js`; prereq: 31.1, 31.2)
 - [X] **31.5:** Sparse-area gap reporting with the Osttirol fixture -> `docs/PLAN-31.5.md` (target: `tests/integration.test.js`; prereq: 31.1, 31.2)
 - [X] **31.6:** Opt-in live integration section (`SKI_LIVE_TESTS=1`) -> `docs/PLAN-31.6.md` (target: `tests/integration.test.js`; prereq: 31.2, 31.3)
-- [ ] **31.7:** Integration suite verification and fixture coverage audit -> `docs/PLAN-31.7.md` (target: `tests/integration.test.js`; prereq: 31.1–31.6)
+- [X] **31.7:** Integration suite verification and fixture coverage audit -> `docs/PLAN-31.7.md` (target: `tests/integration.test.js`; prereq: 31.1–31.6)
 
 ## 2. Execution Results
 

@@ -7,6 +7,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
 import { CONFIG } from '../js/config.js';
 import { identifyResort, clusterComponents, scoreCandidate } from '../js/core/geo.js';
@@ -25,6 +27,7 @@ import {
   _resetRefreshState,
 } from '../js/core/refresh.js';
 import { fetchStationSnow, isFresh, SOURCE_LABELS } from '../js/core/snow.js';
+import { fetchSynop, fetchSnowgridDepth, findNearestStation } from '../js/api/geosphere.js';
 import {
   processForecast,
   aggregateDailySnowfall,
@@ -35,7 +38,10 @@ import { fetchSkiAreaData, OverpassUnavailableError } from '../js/api/overpass.j
 import de from '../js/i18n/de.js';
 import en from '../js/i18n/en.js';
 
-import { TEST_COORDINATE, loadFixture, makeFakeStorage, makeFakeClock } from './helpers.js';
+import { TEST_COORDINATE, loadFixture, makeFakeStorage, makeFakeClock, makeFakeFetch, installGlobals, FIXTURE_DIR } from './helpers.js';
+
+/** Directory holding the suites, used by the fixture-coverage audit below. */
+const TESTS_DIR = path.resolve(FIXTURE_DIR, '..');
 
 /**
  * Mocked discovery dependencies. Each test gets a fresh harness so the
@@ -999,6 +1005,114 @@ test('refreshAll refreshes favorites without concurrent overlap', async () => {
   const third = await refreshAll([favA], deps);
   assert.strictEqual(forecastCalls.get(stationKey(stationFixture)), 2);
   assert.strictEqual(third[0].favoriteId, 'fav-a');
+});
+
+/**
+ * Fixture coverage audit. A spy on the global fetch proves the mocked suite
+ * never reaches the network; the fixture scan proves every recorded response
+ * is actually exercised. The spy is installed for the whole file and restored
+ * here, before the opt-in live section below runs.
+ */
+const fetchSpy = makeFakeFetch({});
+const restoreFetch = installGlobals({ fetch: fetchSpy });
+
+test('default integration run performs no network calls', () => {
+  try {
+    assert.strictEqual(fetchSpy.calls.length, 0, 'mocked tests must never call global fetch');
+  } finally {
+    restoreFetch();
+  }
+});
+
+test('every recorded fixture is exercised by the suite', () => {
+  const fixtureNames = readdirSync(FIXTURE_DIR)
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => file.slice(0, -'.json'.length));
+
+  const sources = readdirSync(TESTS_DIR)
+    .filter((file) => file.endsWith('.js'))
+    .map((file) => readFileSync(path.join(TESTS_DIR, file), 'utf8'));
+
+  const loaded = new Set();
+  for (const source of sources) {
+    for (const match of source.matchAll(/loadFixture\(\s*'([^']+)'/g)) {
+      loaded.add(match[1]);
+    }
+  }
+
+  const unexercised = fixtureNames.filter((name) => !loaded.has(name));
+  assert.deepStrictEqual(unexercised, [], 'every fixture must be loaded by at least one test');
+  assert.ok(fixtureNames.length >= 8, 'the fixture directory must hold the recorded responses');
+});
+
+/**
+ * GeoSphere sources driven by their recorded responses. The parsers are
+ * exercised through `fetchJson` injection, so the fixture shapes — not
+ * hand-written payloads — decide the expected values.
+ */
+function geosphereJson(url) {
+  if (url.includes('station/historical')) return loadFixture('geosphere-synop-station');
+  if (url.includes('timeseries/historical')) return loadFixture('geosphere-snowgrid-timeseries');
+  throw new TypeError(`No fixture route for ${url}`);
+}
+
+test('SYNOP fixture yields null depth when the station reported no snow', async () => {
+  const reading = await fetchSynop('11304', { fetchJson: geosphereJson });
+  const fixture = loadFixture('geosphere-synop-station');
+
+  assert.strictEqual(reading.kind, 'measured');
+  // The recorded SYNOP report carries only nulls for snow depth/fresh snow.
+  const snowValues = fixture.features[0].properties.parameters.schnee.data
+    .filter((value) => value !== null);
+  assert.strictEqual(snowValues.length, 0);
+  assert.strictEqual(reading.depthCm, null);
+  assert.strictEqual(reading.freshSnowCm, null);
+  assert.strictEqual(reading.timestamp, null);
+
+  // Temperature is present in the fixture and must survive parsing.
+  const temperatures = fixture.features[0].properties.parameters.T.data
+    .filter((value) => value !== null);
+  assert.strictEqual(reading.temperatureC, temperatures[temperatures.length - 1]);
+});
+
+test('SNOWGRID fixture converts metres to centimetres with its own timestamp', async () => {
+  const fixture = loadFixture('geosphere-snowgrid-timeseries');
+  const reading = await fetchSnowgridDepth(TEST_COORDINATE.lat, TEST_COORDINATE.lon, {
+    fetchJson: geosphereJson,
+  });
+
+  const param = fixture.features[0].properties.parameters.snow_depth;
+  const lastIndex = param.data.reduce((best, value, index) =>
+    typeof value === 'number' ? index : best, -1);
+
+  assert.strictEqual(reading.kind, 'analysis');
+  assert.strictEqual(reading.depthCm, Math.round(param.data[lastIndex] * 100 * 10) / 10);
+  assert.strictEqual(reading.timestamp, fixture.timestamps[lastIndex]);
+});
+
+test('fixture-driven snow chain falls back to analysis when SYNOP reports nothing', async () => {
+  const result = await fetchStationSnow(stationFixture, {
+    fetchJson: geosphereJson,
+    fetchForecast: async () => normalizeForecast(loadFixture('open-meteo-forecast-best-match')),
+    storage: makeFakeStorage(),
+    now: makeFakeClock('2026-12-08T12:00:00Z').now,
+  });
+
+  // SYNOP depth is null in the fixture, so the SNOWGRID analysis wins.
+  assert.strictEqual(result.reading.kind, 'analysis');
+  assert.strictEqual(result.reading.source, 'SNOWGRID-CL');
+  assert.strictEqual(result.stale, false);
+
+  // The nearest curated SYNOP station must satisfy the configured windows.
+  const nearest = findNearestStation(
+    TEST_COORDINATE.lat,
+    TEST_COORDINATE.lon,
+    stationFixture.elevation
+  );
+  assert.ok(nearest, 'a SYNOP station must be near the fixed coordinate');
+  const distanceKm = haversineM(TEST_COORDINATE.lat, TEST_COORDINATE.lon, nearest.lat, nearest.lon) / 1000;
+  assert.ok(distanceKm <= CONFIG.thresholds.synopMaxDistanceKm);
+  assert.ok(Math.abs(nearest.elevation - stationFixture.elevation) <= CONFIG.thresholds.synopMaxElevationDiffM);
 });
 
 /**

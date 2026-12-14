@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [X] Completed _(opt-in live section appended; default run 38 pass / 4 skipped, `SKI_LIVE_TESTS=1` run 40 pass / 2 skipped, zero failures)_
+- **Current Status:** [X] Completed _(opt-in live section appended; live tests skip when `SKI_LIVE_TESTS` is unset and never fail on provider instability)_
 - **Target File:** `tests/integration.test.js` (append the opt-in live section)
 - **Prerequisites:** PLAN-31.2, PLAN-31.3
 
