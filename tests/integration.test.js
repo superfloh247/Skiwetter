@@ -14,6 +14,8 @@ import {
   detectStations,
   filterRelevantStations,
   attachStationsToLifts,
+  selectValleySummit,
+  selectMidStation,
 } from '../js/core/stations.js';
 import {
   refreshFavorite,
@@ -265,6 +267,259 @@ test('attachStationsToLifts marks way endpoints', () => {
   assert.ok(!terminals.has(2), 'interior nodes must not be terminals');
   assert.ok(!terminals.has(6), 'single-node ways contribute no endpoints');
   assert.ok(!terminals.has(7), 'ways without aerialway tags are ignored');
+});
+
+/* ---------------------------------------------------------------------------
+ * Neighbouring-resort separation (large multi-area fixture).
+ * --------------------------------------------------------------------------- */
+
+/** Seefeld/Muttereralm area centre used by the recorded multi-area fixture. */
+const SEEFELD_COORDINATE = { lat: 47.1940, lon: 11.3035 };
+
+/** metres between two coordinates (same formula the core modules use). */
+function distanceM(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * toRad;
+  const dLon = (lon2 - lon1) * toRad;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+/**
+ * Discovery harness over the Seefeld fixture: several disconnected aerialway
+ * station groups, no ways and no relations.
+ * @param {object} [overrides]
+ * @returns {object} discovery deps plus `elements`
+ */
+function seefeldDeps(overrides = {}) {
+  const elements = loadFixture('overpass-seefeld-stations').elements;
+
+  const deps = {
+    fetchSkiAreaData: async () => elements.map((el) => ({ ...el })),
+    // No place name is hardcoded: the fixture carries no area relation, so the
+    // geocoder is mocked as unavailable and the candidate stays unnamed.
+    reverseGeocode: async () => null,
+    fetchElevation: async () => 1700,
+    storage: makeFakeStorage(),
+    now: makeFakeClock('2026-12-08T12:00:00Z').now,
+    ...overrides,
+  };
+
+  return { ...deps, elements };
+}
+
+/** Station nodes of the fixture, keyed by distance to a coordinate. */
+function stationNodes(elements) {
+  return elements.filter((el) => el.type === 'node' && (el.tags || {}).aerialway);
+}
+
+test('clusterComponents keeps independent ski areas apart', () => {
+  const elements = seefeldDeps().elements;
+  const components = clusterComponents(elements);
+
+  assert.ok(components.length > 1, 'the fixture must yield several components');
+
+  const near = (node) =>
+    distanceM(SEEFELD_COORDINATE.lat, SEEFELD_COORDINATE.lon, node.lat, node.lon) <= 2000;
+  const farNodes = elements
+    .filter((el) => el.type === 'node')
+    .filter((n) => distanceM(SEEFELD_COORDINATE.lat, SEEFELD_COORDINATE.lon, n.lat, n.lon) > 9000);
+  assert.ok(farNodes.length > 0, 'the fixture must contain a far group');
+
+  for (const component of components) {
+    const hasNear = component.nodes.some(near);
+    const hasFar = component.nodes.some((n) => farNodes.some((f) => f.id === n.id));
+    assert.ok(!(hasNear && hasFar), 'a near area and the far area must never merge');
+  }
+
+  // The far group keeps its own component instead of being absorbed.
+  const farComponent = components.find((c) => c.nodes.some((n) => farNodes.some((f) => f.id === n.id)));
+  assert.ok(farComponent);
+  assert.ok(farComponent.nodes.every((n) => !near(n)));
+});
+
+test('identifyResort selects the nearest component only', async () => {
+  const deps = seefeldDeps();
+  const result = await identifyResort(SEEFELD_COORDINATE, deps);
+
+  const components = clusterComponents(deps.elements);
+  const nearest = components.reduce((best, comp) => {
+    const minDist = Math.min(...comp.nodes.map((n) =>
+      distanceM(SEEFELD_COORDINATE.lat, SEEFELD_COORDINATE.lon, n.lat, n.lon)));
+    return minDist < best.minDist ? { minDist, comp } : best;
+  }, { minDist: Infinity, comp: null });
+
+  assert.ok(result.selected, 'the nearest component must be selected');
+  assert.strictEqual(result.selected.stationCount, nearest.comp.nodes.length);
+  assert.strictEqual(
+    result.selected.stationCount,
+    stationNodes(deps.elements).filter((n) =>
+      distanceM(SEEFELD_COORDINATE.lat, SEEFELD_COORDINATE.lon, n.lat, n.lon) <= 1500).length
+  );
+  assert.ok(
+    result.selected.stationCount < stationNodes(deps.elements).length,
+    'stations of other ski areas must not be adopted'
+  );
+  assert.strictEqual(result.selected.score, Math.max(...result.candidates.map((c) => c.score)));
+  assert.strictEqual(result.selected.name, null, 'no resort name is invented without a source');
+});
+
+test('identifyResort reports ambiguity when the score gap is below the threshold', async () => {
+  // Two station groups at nearly equal distance, more than 1 km apart so they
+  // cannot cluster into one component.
+  const elements = [
+    {
+      type: 'node',
+      id: 1,
+      lat: 47.20000,
+      lon: 11.30350,
+      tags: { aerialway: 'station' },
+    },
+    {
+      type: 'node',
+      id: 2,
+      lat: 47.18770,
+      lon: 11.30350,
+      tags: { aerialway: 'station' },
+    },
+  ];
+
+  const deps = seefeldDeps({ fetchSkiAreaData: async () => elements.map((el) => ({ ...el })) });
+  const result = await identifyResort(SEEFELD_COORDINATE, deps);
+
+  assert.strictEqual(result.candidates.length, 2);
+  assert.strictEqual(result.selected, null);
+
+  const [top, second] = result.candidates;
+  const gap = (top.score - second.score) / top.score;
+  assert.ok(gap < CONFIG.thresholds.candidateScoreGap, `score gap ${gap} must be below the threshold`);
+});
+
+test('detectStations flags stations of other components', async () => {
+  const deps = seefeldDeps();
+  const result = await detectStations({
+    elements: deps.elements,
+    lat: SEEFELD_COORDINATE.lat,
+    lon: SEEFELD_COORDINATE.lon,
+  }, deps);
+
+  const otherGap = result.gaps.find((gap) => gap.code === 'other-components');
+  assert.ok(otherGap, 'foreign stations must be reported as a gap');
+  assert.ok(otherGap.stationCount > 0);
+  assert.strictEqual(
+    otherGap.stationCount,
+    stationNodes(deps.elements).filter((n) =>
+      distanceM(SEEFELD_COORDINATE.lat, SEEFELD_COORDINATE.lon, n.lat, n.lon) > 1500).length
+  );
+
+  // Component radius derived from the fixture's nearest component.
+  const components = clusterComponents(deps.elements);
+  const radius = Math.min(...components.map((comp) =>
+    Math.max(...comp.nodes.map((n) =>
+      distanceM(SEEFELD_COORDINATE.lat, SEEFELD_COORDINATE.lon, n.lat, n.lon)))));
+
+  for (const station of result.stations) {
+    assert.ok(
+      distanceM(SEEFELD_COORDINATE.lat, SEEFELD_COORDINATE.lon, station.coordinate.lat, station.coordinate.lon) <= radius,
+      `station ${station.id} must belong to the nearest component`
+    );
+  }
+});
+
+test('valley and summit are chosen by elevation inside the selected component', async () => {
+  const deps = seefeldDeps({ fetchElevation: async () => { throw new Error('elevation unavailable'); } });
+  const result = await detectStations({
+    elements: deps.elements,
+    lat: SEEFELD_COORDINATE.lat,
+    lon: SEEFELD_COORDINATE.lon,
+  }, deps);
+
+  const elevations = result.stations.map((s) => s.elevation);
+  const valley = result.stations.find((s) => s.elevation === Math.min(...elevations));
+  const summit = result.stations.find((s) => s.elevation === Math.max(...elevations));
+
+  assert.ok(valley && summit);
+  assert.ok(valley.elevation < summit.elevation);
+  assert.strictEqual(valley.elevation, 1558);
+  assert.strictEqual(summit.elevation, 2039);
+  assert.strictEqual(valley.elevationSource, 'osm');
+  assert.strictEqual(summit.elevationSource, 'osm');
+
+  // Both extremes come from `ele` values present in the fixture.
+  const fixtureEles = stationNodes(deps.elements)
+    .map((n) => parseFloat(n.tags.ele))
+    .filter(Number.isFinite);
+  assert.ok(fixtureEles.includes(valley.elevation));
+  assert.ok(fixtureEles.includes(summit.elevation));
+
+  // The selection helper itself agrees with the detected extremes.
+  const direct = selectValleySummit(result.stations, SEEFELD_COORDINATE.lat, SEEFELD_COORDINATE.lon);
+  assert.strictEqual(direct.valley.osmNodeId, valley.osmNodeId);
+  assert.strictEqual(direct.summit.osmNodeId, summit.osmNodeId);
+});
+
+test('mid station prefers a named intermediate station', async () => {
+  const deps = seefeldDeps();
+  const result = await detectStations({
+    elements: deps.elements,
+    lat: SEEFELD_COORDINATE.lat,
+    lon: SEEFELD_COORDINATE.lon,
+  }, deps);
+
+  assert.strictEqual(result.stations.length, 3);
+  const [valley, mid, summit] = result.stations;
+  assert.ok(mid !== valley && mid !== summit);
+
+  // The intermediate station must be a mapped fixture node, never an invented
+  // one: a mapped station without a name tag stays unnamed and is not derived.
+  const mappedIds = stationNodes(deps.elements).map((n) => n.id);
+  assert.ok(mappedIds.includes(mid.osmNodeId), 'the mid station must come from the fixture');
+  assert.strictEqual(result.derivedMid, false, 'a mapped intermediate station is not derived');
+  assert.strictEqual(mid.nameGenerated, false);
+  assert.ok(mid.elevation > valley.elevation && mid.elevation < summit.elevation);
+
+  // Preference for mapped names is exercised directly: an unnamed candidate
+  // closer to the median must lose to a named one.
+  const stations = [
+    { id: 'a', name: null, elevation: 1600, coordinate: { lat: 47.19, lon: 11.30 } },
+    { id: 'b', name: 'Mittelstation', elevation: 1750, coordinate: { lat: 47.19, lon: 11.30 } },
+    { id: 'c', name: null, elevation: 1900, coordinate: { lat: 47.19, lon: 11.30 } },
+  ];
+  const midStation = selectMidStation(stations, stations[0], stations[2]);
+  assert.strictEqual(midStation.id, 'b');
+});
+
+test('stations without elevation are reported, never guessed', async () => {
+  const deps = seefeldDeps({ fetchElevation: async () => { throw new Error('elevation unavailable'); } });
+  const result = await detectStations({
+    elements: deps.elements,
+    lat: SEEFELD_COORDINATE.lat,
+    lon: SEEFELD_COORDINATE.lon,
+  }, deps);
+
+  const gap = result.gaps.find((g) => g.code === 'missing-elevation');
+  assert.ok(gap, 'missing elevations must be reported');
+
+  // Expected count: fixture station nodes in the nearest component without `ele`.
+  const components = clusterComponents(deps.elements);
+  const nearest = components.reduce((best, comp) => {
+    const minDist = Math.min(...comp.nodes.map((n) =>
+      distanceM(SEEFELD_COORDINATE.lat, SEEFELD_COORDINATE.lon, n.lat, n.lon)));
+    return minDist < best.minDist ? { minDist, comp } : best;
+  }, { minDist: Infinity, comp: null });
+  const expected = nearest.comp.nodes
+    .filter((n) => (n.tags || {}).aerialway)
+    .filter((n) => !Number.isFinite(parseFloat(n.tags.ele))).length;
+
+  assert.strictEqual(gap.stationCount, expected);
+  assert.strictEqual(gap.osmNodeIds.length, expected);
+
+  for (const station of result.stations) {
+    assert.notStrictEqual(station.elevation, null, 'selected stations keep their OSM elevation');
+    assert.strictEqual(station.elevationSource, 'osm', 'no elevation is invented');
+  }
 });
 
 /* ---------------------------------------------------------------------------
