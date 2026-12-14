@@ -16,6 +16,8 @@ import {
   attachStationsToLifts,
   selectValleySummit,
   selectMidStation,
+  deriveMidStation,
+  haversineM,
 } from '../js/core/stations.js';
 import {
   refreshFavorite,
@@ -520,6 +522,157 @@ test('stations without elevation are reported, never guessed', async () => {
     assert.notStrictEqual(station.elevation, null, 'selected stations keep their OSM elevation');
     assert.strictEqual(station.elevationSource, 'osm', 'no elevation is invented');
   }
+});
+
+/* ---------------------------------------------------------------------------
+ * Sparse-area gap reporting (two unnamed stations, no ways, no elevations).
+ * --------------------------------------------------------------------------- */
+
+/** First station node of the sparse Osttirol fixture. */
+const SPARSE_COORDINATE = { lat: 46.9155483, lon: 12.7752516 };
+
+/**
+ * Discovery deps for the sparse fixture. Elevation lookups fail by default so
+ * the gap paths are exercised; scenarios may inject a working source.
+ * @param {object} [overrides]
+ * @returns {object} deps plus `elements`
+ */
+function sparseDeps(overrides = {}) {
+  const elements = loadFixture('overpass-sparse-stations').elements;
+
+  const deps = {
+    fetchElevation: async () => { throw new Error('elevation unavailable'); },
+    storage: makeFakeStorage(),
+    now: makeFakeClock('2026-12-08T12:00:00Z').now,
+    ...overrides,
+  };
+
+  return { ...deps, elements };
+}
+
+test('sparse area reports missing elevation', async () => {
+  const deps = sparseDeps();
+  const result = await detectStations({
+    elements: deps.elements,
+    lat: SPARSE_COORDINATE.lat,
+    lon: SPARSE_COORDINATE.lon,
+  }, deps);
+
+  const gap = result.gaps.find((g) => g.code === 'missing-elevation');
+  assert.ok(gap);
+  assert.strictEqual(gap.stationCount, 1, 'only the nearest component is evaluated');
+  const nearestId = deps.elements[0].id;
+  assert.ok(gap.osmNodeIds.includes(nearestId));
+  assert.deepStrictEqual(gap.osmNodeIds, [nearestId]);
+});
+
+test('sparse area reports stations in other components', async () => {
+  const deps = sparseDeps();
+  const result = await detectStations({
+    elements: deps.elements,
+    lat: SPARSE_COORDINATE.lat,
+    lon: SPARSE_COORDINATE.lon,
+  }, deps);
+
+  const gap = result.gaps.find((g) => g.code === 'other-components');
+  assert.ok(gap);
+  assert.strictEqual(gap.stationCount, 1);
+
+  // The second node is beyond the station clustering radius, so it stays apart.
+  const separation = haversineM(
+    deps.elements[0].lat, deps.elements[0].lon,
+    deps.elements[1].lat, deps.elements[1].lon
+  );
+  assert.ok(separation > 1000, `fixture nodes are ${Math.round(separation)} m apart`);
+  assert.strictEqual(clusterComponents(deps.elements).length, 2);
+});
+
+test('sparse area reports incomplete station triple', async () => {
+  const deps = sparseDeps();
+  const result = await detectStations({
+    elements: deps.elements,
+    lat: SPARSE_COORDINATE.lat,
+    lon: SPARSE_COORDINATE.lon,
+  }, deps);
+
+  const gap = result.gaps.find((g) => g.code === 'incomplete-stations');
+  assert.ok(gap, 'an incomplete triple must be reported');
+  assert.strictEqual(gap.found, result.stations.length);
+  assert.strictEqual(result.stations.length, 0);
+});
+
+test('no stations are fabricated when elevation is unavailable', async () => {
+  const deps = sparseDeps();
+  const result = await detectStations({
+    elements: deps.elements,
+    lat: SPARSE_COORDINATE.lat,
+    lon: SPARSE_COORDINATE.lon,
+  }, deps);
+
+  assert.ok(
+    result.stations.length === 0 || result.stations.every((s) => s.elevation === null),
+    'no station may carry a guessed elevation'
+  );
+  assert.strictEqual(result.derivedMid, false, 'nothing can be derived without elevations');
+  assert.ok(result.gaps.every((gap) => typeof gap.code === 'string' && gap.code),
+    'gaps are structured codes, never free-text');
+});
+
+test('elevation fallback still yields valley and summit', async () => {
+  const deps = sparseDeps({ fetchElevation: async () => 1200 });
+  const result = await detectStations({
+    elements: deps.elements,
+    lat: SPARSE_COORDINATE.lat,
+    lon: SPARSE_COORDINATE.lon,
+  }, deps);
+
+  assert.strictEqual(result.derivedMid, true);
+  assert.ok(result.stations.length > 0);
+  assert.strictEqual(result.stations[0].osmNodeId, deps.elements[0].id);
+  assert.strictEqual(result.stations[0].elevation, 1200);
+  assert.strictEqual(result.stations[0].elevationSource, 'open-meteo');
+
+  const mid = result.stations.find((s) => s.derivedMid === true);
+  assert.ok(mid, 'the derived mid entry must be flagged');
+  assert.strictEqual(mid.name, null);
+  assert.strictEqual(mid.nameGenerated, true);
+
+  // Valley and summit collapse onto the one station that has an elevation.
+  assert.strictEqual(selectValleySummit(result.stations, SPARSE_COORDINATE.lat, SPARSE_COORDINATE.lon).valley.elevation, 1200);
+  assert.strictEqual(selectValleySummit(result.stations, SPARSE_COORDINATE.lat, SPARSE_COORDINATE.lon).summit.elevation, 1200);
+  assert.strictEqual(deriveMidStation(result.stations.filter((s) => !s.derivedMid)).nameGenerated, true);
+});
+
+test('unnamed stations keep name null and are never invented', async () => {
+  const deps = sparseDeps({ fetchElevation: async () => 1200 });
+  const result = await detectStations({
+    elements: deps.elements,
+    lat: SPARSE_COORDINATE.lat,
+    lon: SPARSE_COORDINATE.lon,
+  }, deps);
+
+  assert.ok(result.stations.every((s) => s.name === null || s.nameGenerated === true));
+  assert.ok(result.stations.every((s) => s.name === null),
+    'the fixture carries no names, so no station may be named');
+
+  const fixtureNames = deps.elements
+    .map((el) => (el.tags || {}).name)
+    .filter(Boolean);
+  assert.strictEqual(fixtureNames.length, 0);
+  for (const station of result.stations) {
+    assert.strictEqual(station.name, null);
+  }
+});
+
+test('empty element list yields the no-stations gap', async () => {
+  const deps = sparseDeps();
+  const result = await detectStations({
+    elements: [],
+    lat: SPARSE_COORDINATE.lat,
+    lon: SPARSE_COORDINATE.lon,
+  }, deps);
+
+  assert.deepStrictEqual(result, { stations: [], gaps: [{ code: 'no-stations' }], derivedMid: false });
 });
 
 /* ---------------------------------------------------------------------------
