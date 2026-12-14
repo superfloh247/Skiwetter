@@ -1,45 +1,43 @@
-# Task Spec: PLAN-31 - Fixed test coordinate integration tests
+# Task Spec: PLAN-31 - Fixed test coordinate integration tests (Subtask Registry)
 
-## 1. Task Lifecycle Metadata
+This file is the **subtask registry** for Task 31. The task is split into small, atomic
+subtasks 31.1–31.7, each specified in its own file `docs/PLAN-31.<n>.md`. The global
+lifecycle, Consistency Audit & Recovery Protocol and Definition of Done apply as defined
+in `docs/PLAN.md` (§3, §4).
 
-- **Current Status:** [/] In Progress
-- **Target File:** `tests/integration.test.js`
-- **Prerequisites:** PLAN-15, PLAN-16, PLAN-17
+## 0. Task-Level Metadata
 
-## 2. Context Isolation Boundary
+- **Current Status:** [/] In Progress _(subtasks 31.1–31.3 completed; 31.4–31.7 open)_
+- **Target File:** `tests/integration.test.js` (subtask 31.1 targets `tests/helpers.js`)
+- **Prerequisites:** PLAN-14, PLAN-15, PLAN-16, PLAN-17 (all `[X] Completed`)
+- **Global Invariants (apply to every subtask):**
+  - The regular suite must never touch public APIs; all mocked calls use injected
+    `deps` (`fetchSkiAreaData`, `reverseGeocode`, `fetchElevation`, `fetchForecast`,
+    `fetchSnowgridDepth`, `fetchSynop`, `fetchJson`, `storage`, `now`).
+  - Live API calls only inside the opt-in section guarded by `SKI_LIVE_TESTS`.
+  - Assertions derive resort/station names from fixture data; never hardcode names
+    that could change with new OSM data.
+  - Fixed test coordinate: `{ lat: 47.14550, lon: 9.75989 }` (Bürserberg/Tschengla,
+    Vorarlberg).
+  - Runner: `node:test` with `assert`; no external dependencies; no framework.
+  - Final deliverables must never reference `PLAN.md`, any `PLAN-<taskID>.md` file or
+    task IDs.
 
-- **Inbound Signals:** Fixtures in `tests/fixtures/`; env var `SKI_LIVE_TESTS=1` enables the live section; `TEST_COORDINATE = { latitude: 47.14550, longitude: 9.75989 }`.
-- **Outbound Signals:** Test results; live-run documentation of actual resort/station configuration and data limitations.
-- **Crucial Symbols to Reference:** `TEST_COORDINATE`, fixture loaders, `identifyResort`, `detectStations`, `processForecast`, `fetchStationSnow` (mocked deps), live section guarded by `process.env.SKI_LIVE_TESTS`.
+## 1. Subtask Registry
 
-## 3. Atomic Execution Instructions
+_Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtask
+`In Progress` at a time. Run the Consistency Audit (PLAN.md §4) before starting any
+subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
-1. Mocked workflow test: run the complete discovery pipeline (identify → stations → forecast → snow) against fixtures for the test coordinate; assert: resort identified (Bürserberg/Tschengla area), ≥3 stations with valley/mid/summit ordering by elevation, 7 forecast days, snow reading with kind.
-2. Large-area test: Seefeld fixture → multiple candidate resorts, none merged (REQ-SEL-03).
-3. Sparse test: Osttirol fixture → generated labels, elevation fallback invoked, gaps flagged (REQ-STA-06).
-4. Live section (opt-in): real API calls at TEST_COORDINATE + the two extra fixtures; assert pipeline completes; record actual resort name, stations, elevations, snow values in test output; document limitations (Overpass availability, SYNOP coverage).
-5. Never hardcode an assumed resort name in assertions — derive from data; assert structural properties instead.
+- [X] **31.1:** Shared test helpers (fake storage, fetch, clock, fixture loader, DOM) -> `docs/PLAN-31.1.md` (target: `tests/helpers.js`)
+- [X] **31.2:** Mocked discovery pipeline at the fixed coordinate -> `docs/PLAN-31.2.md` (target: `tests/integration.test.js`; prereq: 31.1)
+- [X] **31.3:** Mocked forecast + snow pipeline at the fixed coordinate -> `docs/PLAN-31.3.md` (target: `tests/integration.test.js`; prereq: 31.1, 31.2)
+- [ ] **31.4:** Neighbouring-resort separation with the Seefeld fixture -> `docs/PLAN-31.4.md` (target: `tests/integration.test.js`; prereq: 31.1, 31.2)
+- [ ] **31.5:** Sparse-area gap reporting with the Osttirol fixture -> `docs/PLAN-31.5.md` (target: `tests/integration.test.js`; prereq: 31.1, 31.2)
+- [ ] **31.6:** Opt-in live integration section (`SKI_LIVE_TESTS=1`) -> `docs/PLAN-31.6.md` (target: `tests/integration.test.js`; prereq: 31.2, 31.3)
+- [ ] **31.7:** Integration suite verification and fixture coverage audit -> `docs/PLAN-31.7.md` (target: `tests/integration.test.js`; prereq: 31.1–31.6)
 
-## 4. Architectural Blueprint (Skeleton Snippet)
+## 2. Execution Results
 
-```js
-const TEST_COORDINATE = { latitude: 47.14550, longitude: 9.75989 };
-test('mocked discovery workflow at test coordinate', () => { /* ... */ });
-test('live workflow (opt-in)', { skip: !process.env.SKI_LIVE_TESTS }, () => { /* ... */ });
-```
-
-## 5. Local Verification & Acceptance Criteria
-
-- [ ] **Automated Test Run:** `npm test` (mocked) and `SKI_LIVE_TESTS=1 npm test` (live, documented)
-- [ ] **Behavioral Assertion:** Mocked suite green offline; live run completes against real APIs and its findings are recorded in the task's execution results.
-
-## 6. Execution Results
-
-- **Implementation Details:** _[Developer Agent]_
-- **Terminal & Test Outputs:**
-
-```text
-[Developer Agent]
-```
-
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent]_
+_Per-subtask results are documented in section 6 of each `docs/PLAN-31.<n>.md` file
+(never fabricate results). This registry only tracks status._

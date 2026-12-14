@@ -70,12 +70,12 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 - [X] **Task 28:** Service worker with versioned app-shell cache → Target File: `sw.js` → Implemented versioned cache `skiwetter-v1`, full shell precache, network-first navigations, cache-first static assets, update-ready notification, and `registerUpdatePrompt()` hook; `node --check sw.js` passes.
 - [X] **Task 29:** iOS install hint → Target File: `js/ui/iosHint.js` → Implemented `initIosHint`, `isIosSafari`, `isStandalone` with persisted dismissal flag; `node --check js/ui/iosHint.js` passes.
 - [X] **Task 30:** Footer, attribution/about section, Ko-fi link → Target File: `js/ui/app.js` → Implemented `renderFooter()`/`renderAbout()` with six attributions, Ko-fi link from CONFIG and Leaflet licence link; `node --check js/ui/app.js` passes.
-- [/] **Task 31:** Fixed test coordinate integration tests (mocked + opt-in live) → Target File: `tests/integration.test.js`
-- [ ] **Task 32:** Core domain unit tests (geo, stations, forecast, snow, store) → Target File: `tests/core.test.js`
-- [ ] **Task 33:** UI/behavior unit tests (theme, PTR, standalone, subpath, config) → Target File: `tests/ui.test.js`
-- [ ] **Task 34:** README.md (entirely German) → Target File: `README.md`
-- [ ] **Task 35:** CI workflow and GitHub Pages deployment verification → Target File: `.github/workflows/ci.yml`
-- [ ] **Task 36:** Final acceptance testing (VS Code browser, both languages/themes) → Target File: `docs/SPEC.md`
+- [/] **Task 31:** Fixed test coordinate integration tests (mocked + opt-in live) → Target File: `tests/integration.test.js` (split into atomic subtasks 31.1–31.7; registry: `docs/PLAN-31.md`, specs: `docs/PLAN-31.1.md` … `docs/PLAN-31.7.md`; subtasks 31.1–31.3 completed, 31.4–31.7 open)
+- [ ] **Task 32:** Core domain unit tests (geo, stations, forecast, snow, store) → Target File: `tests/core.test.js` (split into atomic subtasks 32.1–32.9; registry: `docs/PLAN-32.md`, specs: `docs/PLAN-32.1.md` … `docs/PLAN-32.9.md`)
+- [ ] **Task 33:** UI/behavior unit tests (theme, PTR, standalone, subpath, config) → Target File: `tests/ui.test.js` (split into atomic subtasks 33.1–33.7; registry: `docs/PLAN-33.md`, specs: `docs/PLAN-33.1.md` … `docs/PLAN-33.7.md`)
+- [ ] **Task 34:** README.md (entirely German) → Target File: `README.md` (split into atomic subtasks 34.1–34.9; registry: `docs/PLAN-34.md`, specs: `docs/PLAN-34.1.md` … `docs/PLAN-34.9.md`)
+- [ ] **Task 35:** CI workflow and GitHub Pages deployment verification → Target File: `.github/workflows/ci.yml` (split into atomic subtasks 35.1–35.5; registry: `docs/PLAN-35.md`, specs: `docs/PLAN-35.1.md` … `docs/PLAN-35.5.md`)
+- [ ] **Task 36:** Final acceptance testing (VS Code browser, both languages/themes) → Target File: `docs/SPEC.md` (split into atomic subtasks 36.1–36.6; registry: `docs/PLAN-36.md`, specs: `docs/PLAN-36.1.md` … `docs/PLAN-36.6.md`)
 
 ## 3. Global Definition of Done (DoD)
 
