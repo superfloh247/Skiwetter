@@ -10,7 +10,7 @@ sections must be written in the registry order to produce a coherent document.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [ ] Open _(no subtask has been executed; `README.md` does not exist)_
+- **Current Status:** [/] In Progress _(34.1 creating `README.md` with the title, overview and Funktionen sections; 34.2–34.9 open)_
 - **Target File:** `README.md` (single file for all subtasks)
 - **Prerequisites:** PLAN-31, PLAN-32, PLAN-33 (test suites must exist so the README can
   describe the real test commands), PLAN-07 (config), PLAN-30 (footer/attribution)
@@ -31,7 +31,7 @@ _Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtas
 `In Progress` at a time. Run the Consistency Audit (PLAN.md §4) before starting any
 subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
-- [ ] **34.1:** README skeleton, Projektübersicht and Funktionen -> `docs/PLAN-34.1.md` (target: `README.md`)
+- [/] **34.1:** README skeleton, Projektübersicht and Funktionen -> `docs/PLAN-34.1.md` (target: `README.md`)
 - [ ] **34.2:** Technologie und Architektur section -> `docs/PLAN-34.2.md` (target: `README.md`; prereq: 34.1)
 - [ ] **34.3:** Datenquellen und APIs table -> `docs/PLAN-34.3.md` (target: `README.md`; prereq: 34.2)
 - [ ] **34.4:** Datenschutz section (which data goes to which third party) -> `docs/PLAN-34.4.md` (target: `README.md`; prereq: 34.3)

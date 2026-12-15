@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open _(target file `README.md` does not exist)_
+- **Current Status:** [/] In Progress _(creating `README.md`)_
 - **Target File:** `README.md` (create the file with the first sections)
 - **Prerequisites:** None within Task 34.
 
