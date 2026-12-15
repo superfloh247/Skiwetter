@@ -11,8 +11,8 @@ under the Pages subpath `/Skiwetter/`.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(35.1–35.2 completed; 35.3 adding the Pages deploy job to
-  `.github/workflows/ci.yml`; 35.4–35.5 open)_
+- **Current Status:** [/] In Progress _(35.1–35.3 completed; 35.4 creating
+  `.github/workflows/live-tests.yml`; 35.5 open)_
 - **Target File:** `.github/workflows/ci.yml` (subtasks 35.2/35.4 add further workflow files)
 - **Prerequisites:** PLAN-31, PLAN-32, PLAN-33 (test suites must exist), PLAN-34 (README
   documents the commands CI runs)
@@ -32,7 +32,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
 - [X] **35.1:** Static asset verification script -> `docs/PLAN-35.1.md` (target: `scripts/check-assets.mjs`) — completed: dependency-free asset checker plus the `check-assets` npm script
 - [X] **35.2:** CI workflow: install, test, syntax check, asset verification -> `docs/PLAN-35.2.md` (target: `.github/workflows/ci.yml`; prereq: 35.1) — completed: CI workflow with npm ci, mocked tests, syntax check, asset check and .nojekyll assertion, plus an empty lockfile
-- [/] **35.3:** GitHub Pages deploy job in the CI workflow -> `docs/PLAN-35.3.md` (target: `.github/workflows/ci.yml`; prereq: 35.2)
+- [X] **35.3:** GitHub Pages deploy job in the CI workflow -> `docs/PLAN-35.3.md` (target: `.github/workflows/ci.yml`; prereq: 35.2) — completed: deploy job gated on a green build and main, uploading the repository root via upload-pages-artifact/deploy-pages
 - [ ] **35.4:** Opt-in live-API workflow (`workflow_dispatch` only) -> `docs/PLAN-35.4.md` (target: `.github/workflows/live-tests.yml`; prereq: 35.2)
 - [ ] **35.5:** CI verification and README consistency -> `docs/PLAN-35.5.md` (target: `.github/workflows/ci.yml`; prereq: 35.1–35.4)
 

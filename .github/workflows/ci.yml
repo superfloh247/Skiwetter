@@ -38,3 +38,24 @@ jobs:
 
       - name: Verify Pages is not Jekyll-processed
         run: test -f .nojekyll
+
+  # Deploy only from main and only after the verification job is green.
+  # Uses the built-in GITHUB_TOKEN; no secrets are configured.
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+
+      # The repository root is the deployed artifact; node_modules is never
+      # present in a checkout, and the test and documentation directories are
+      # inert because no shipped code references them.
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - uses: actions/deploy-pages@v4
