@@ -11,8 +11,9 @@ covered by Task 31; subtasks here must not duplicate those assertions.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(subtasks 32.1–32.3 completed; `tests/core.test.js`
-  created with geo, station filtering and selection tests; 32.4–32.9 open)_
+- **Current Status:** [/] In Progress _(subtasks 32.1–32.6 completed; `tests/core.test.js`
+  created with geo, station filtering, selection, elevation, forecast and snow tests;
+  63 tests passing; 32.7–32.9 open)_
 - **Target File:** `tests/core.test.js` (single file for all subtasks)
 - **Prerequisites:** PLAN-14, PLAN-15, PLAN-16, PLAN-17, PLAN-18, PLAN-08, PLAN-09
   (all `[X] Completed`); PLAN-31.1 for the shared helpers
