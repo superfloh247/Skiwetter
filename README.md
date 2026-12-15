@@ -250,3 +250,42 @@ die TTL-Cache der App zuständig. Ist eine neue Version installiert, meldet der 
 
 GitHub Pages html-Dateien können lange gecacht werden. Deshalb gibt es die versionierte Cache
 plus den Neulade-Hinweis: nach einem Update läuft nicht unbemerkt eine alte App-Version weiter.
+
+## Als App installieren
+
+Skiwetter ist eine Progressive Web App: `manifest.webmanifest` erklärt `display: standalone`,
+`start_url` und `scope` relativ und liefert Icons in 192 px, 512 px und als maskable Variante.
+
+**Android und Chromium:** über das Browsermenü „Installieren“ bzw. „App hinzufügen“ wird die App
+als eigene Instanz mit eigenem Startbildschirm-Eintrag angelegt.
+
+**iOS Safari:** es gibt keinen automatischen Installationshinweis, weil iOS das Ereignis
+`beforeinstallprompt` nicht unterstützt. Die Installation läuft manuell über das
+Teilen-Symbol und „Zum Home-Bildschirm“. Für genau diesen Fall zeigt die App einen einmaligen
+Hinweisbanner unten am Bildschirm, das sich mit einem Schließen-Knopf entfernen lässt; der
+Status wird in `localStorage` unter `ski-ios-hint-dismissed` gespeichert und erscheint danach
+nicht wieder. Der Banner wird nur auf iOS Safari im Nicht-Standalone-Modus angezeigt.
+
+Auf iOS sind Safari und die installierte App zwei getrennte Umgebungen mit **getrenntem
+`localStorage`**. Favoriten, die im Safari gespeichert wurden, sind in der installierten App
+nicht vorhanden — und umgekehrt.
+
+## Sprachen
+
+Deutsch ist die Standardsprache, Englisch ist über die Chips im Kopfbereich wählbar
+(`DE`/`EN`). Beim ersten Start wird die Sprache aus der Browser-Sprache erkannt; die bewusste
+Wahl wird in `localStorage` unter `ski-lang` gespeichert und beim nächsten Start wieder
+angewendet. Alle Texte stammen aus zwei Wörterbüchern unter `js/i18n/`, und die Testsuite prüft,
+dass beide dictionaries exakt die gleichen Schlüssel enthalten.
+
+## Themes
+
+Der Theme-Knopf im Kopfbereich schaltet durch drei Erscheinungsbilder: `auto`, `light` und
+`dark`. `auto` folgt der Systemeinstellung `prefers-color-scheme` sofort, ohne Neuladen, weil
+die App auf Änderungen der Media-Query reagiert. Die Wahl wird in `localStorage` unter
+`ski-theme` gespeichert. Ein Inline-Skript in `index.html` setzt das Theme **vor dem ersten
+Paint**, damit beim Start kein falsches Theme kurz aufblinkt.
+
+Zum Aktualisieren genügt auf Touch-Geräten Pull-to-refresh: Ziehen am Listenanfang
+(`scrollTop` = 0) löst über die Schwelle von 80 px eine vollständige Aktualisierung aus. Unter
+`prefers-reduced-motion: reduce` werden die Zug-Animationen reduziert.

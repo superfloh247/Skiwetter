@@ -10,8 +10,8 @@ sections must be written in the registry order to produce a coherent document.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(subtasks 34.1–34.6 completed; 34.7 appending PWA-Installation,
-  Sprachen und Themes to `README.md`; 34.8–34.9 open)_
+- **Current Status:** [/] In Progress _(subtasks 34.1–34.7 completed; 34.8 appending Lizenzen,
+  Quellenangaben and Bekannte Einschränkungen to `README.md`; 34.9 open)_
 - **Target File:** `README.md` (single file for all subtasks)
 - **Prerequisites:** PLAN-31, PLAN-32, PLAN-33 (test suites must exist so the README can
   describe the real test commands), PLAN-07 (config), PLAN-30 (footer/attribution)
@@ -38,7 +38,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **34.4:** Datenschutz section (which data goes to which third party) -> `docs/PLAN-34.4.md` (target: `README.md`; prereq: 34.3) — completed: Datenschutz section naming per-host data, CSP limits and the five localStorage keys
 - [X] **34.5:** Lokale Entwicklung und Tests section -> `docs/PLAN-34.5.md` (target: `README.md`; prereq: 34.1) — completed: static-server instructions and the real test commands, including the SKI_LIVE_TESTS opt-in
 - [X] **34.6:** GitHub Pages Deployment section -> `docs/PLAN-34.6.md` (target: `README.md`; prereq: 34.5) — completed: Deployment auf GitHub Pages section covering the Pages subpath, .nojekyll, plain repo content and the service-worker caching strategy
-- [/] **34.7:** PWA-Installation, Sprachen und Themes section -> `docs/PLAN-34.7.md` (target: `README.md`; prereq: 34.1, 34.6)
+- [X] **34.7:** PWA-Installation, Sprachen und Themes section -> `docs/PLAN-34.7.md` (target: `README.md`; prereq: 34.1, 34.6) — completed: PWA install paths for Android/iOS, languages and theme modes as implemented, plus pull-to-refresh
 - [ ] **34.8:** Lizenzen, Quellenangaben (Ko-fi) and Bekannte Einschränkungen -> `docs/PLAN-34.8.md` (target: `README.md`; prereq: 34.7)
 - [ ] **34.9:** README verification (German-only, factual accuracy, no plan references) -> `docs/PLAN-34.9.md` (target: `README.md`; prereq: 34.1–34.8)
 
