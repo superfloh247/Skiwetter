@@ -180,3 +180,48 @@ Auf iOS gilt: Safari und die als Home-Screen-App installierte Version haben getr
 `localStorage`, Favoriten wandern also nicht von einer zur anderen. iOS kann den Speicher
 nach etwa einer Woche ohne Nutzung wieder entfernen; die App baut dann aus den verbleibenden
 Daten erneut auf und verliert nur die Favoritenliste.
+
+## Lokale Entwicklung
+
+Ein Build-Schritt ist nicht nötig: Die Dateien im Repository sind die Dateien, die im Browser
+laufen. Zum Ausprobieren genügt jeder statische Datei-Server, zum Beispiel
+
+```bash
+python3 -m http.server 8000
+```
+
+und danach die Adresse `http://localhost:8000/`. Node.js wird nur für die Tests gebraucht,
+nicht für die App. Für den Kartenpicker und die Ortung ist HTTPS bzw. `localhost` erforderlich;
+über ein einfaches `http://` in einem anderen Netz blockiert der Browser beides.
+
+## Tests
+
+Die App hat keine Laufzeit-Abhängigkeiten. `npm install` installiert deshalb nichts außer dem
+leeren Dependency-Set; `package.json` kennt nur das Skript `test`.
+
+```bash
+npm test                    # node --test tests/*.test.js
+SKI_LIVE_TESTS=1 npm test   # zusätzlich die echten API-Abfragen
+```
+
+`npm test` führt die vier Suites mit dem eingebauten Node-Testrunner aus:
+`tests/core.test.js` (Domain und API-Clients), `tests/i18n.test.js` (Übersetzungen und
+Modulgrenzen), `tests/ui.test.js` (Theme, Pull-to-Refresh, Standalone, Sprache, Formatierung,
+relative URLs) und `tests/integration.test.js` (ganze Datenstrecke über aufgezeichnete
+Antworten). Die reguläre Suite berührt keine öffentlichen APIs: Alle Netzantworten stammen aus
+den aufgezeichneten Antworten in `tests/fixtures/`, und ein Test stellt sicher, dass während
+der Suite kein einziges `fetch` ausgeführt wird.
+
+`SKI_LIVE_TESTS=1 npm test` aktiviert zusätzlich die Opt-In-Tests gegen die echten APIs. Sie
+arbeiten mit der festen Testkoordinate **47.14550, 9.75989**. Diese Koordinate liegt in einem
+realen Skigebiet mit dünnen OpenStreetMap-Daten, wodurch die schwierigen Fälle geprüft werden:
+wenige Stationsknoten, fehlende Höhenangaben und mehrere mögliche Skigebiete. Ohne die
+Umgebungsvariable werden diese Tests übersprungen, damit `npm test` offline und reproduzierbar
+bleibt. Bei der Live-Absuche können einzelne Tests übersprungen statt fehlschlagen, wenn alle
+Overpass-Instanzen gerade überlastet sind — das ist Providerinstabilität, kein App-Fehler.
+
+Syntaxprüfungen laufen mit Node direkt, ohne eigenes Skript:
+
+```bash
+for f in $(find js -name '*.js') sw.js; do node --check "$f"; done
+```
