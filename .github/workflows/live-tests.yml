@@ -1,0 +1,28 @@
+name: Live API integration tests
+
+# Manual only: pushes and pull requests run the mocked suite in ci.yml, so
+# automated runs never hit the public Open-Meteo and Overpass APIs.
+on:
+  workflow_dispatch
+
+permissions:
+  contents: read
+
+# Two overlapping manual runs would double the request volume against the
+# providers, so runs are serialized.
+concurrency:
+  group: live-tests
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: SKI_LIVE_TESTS=1 npm test
