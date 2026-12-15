@@ -40,7 +40,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **33.3:** Standalone detection and iOS install hint tests -> `docs/PLAN-33.3.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.1) — completed: 11 tests, all passing
 - [X] **33.4:** i18n behaviour tests (detection, override, interpolation, events) -> `docs/PLAN-33.4.md` (target: `tests/ui.test.js`; prereq: 31.1) — completed: 14 tests, all passing
 - [X] **33.5:** Localized formatting tests (numbers, dates, units) -> `docs/PLAN-33.5.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.4) — completed: 9 tests, all passing
-- [ ] **33.6:** Subpath compatibility scan of index.html, manifest and sw.js -> `docs/PLAN-33.6.md` (target: `tests/ui.test.js`; prereq: 31.1)
+- [/] **33.6:** Subpath compatibility scan of index.html, manifest and sw.js -> `docs/PLAN-33.6.md` (target: `tests/ui.test.js`; prereq: 31.1)
 - [ ] **33.7:** Config assertions and UI suite verification -> `docs/PLAN-33.7.md` (target: `tests/ui.test.js`; prereq: 33.1–33.6)
 
 ## 2. Execution Results
