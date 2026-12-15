@@ -39,6 +39,10 @@ import en from '../js/i18n/en.js';
 import { installGlobals, makeFakeDocument, makeFakeMatchMedia, makeFakeStorage, TEST_COORDINATE } from './helpers.js';
 import { renderForecastTable, renderStationCard } from '../js/ui/detail.js';
 
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 // `ptr.js` and `iosHint.js` translate through `t()`, so dictionaries must be
 // registered before any UI module is exercised.
 registerDictionaries({ de, en });
@@ -1081,4 +1085,143 @@ test('storage failures do not break theme application', () => {
   assert.doesNotThrow(() => setTheme('dark', deps));
   assert.strictEqual(getTheme(), 'dark');
   assert.strictEqual(deps.document.documentElement.getAttribute('data-theme'), 'dark');
+});
+
+// ---------------------------------------------------------------------------
+// Subpath compatibility (REQ-TECH-05)
+// ---------------------------------------------------------------------------
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+function readText(relativePath) {
+  return readFileSync(join(ROOT, relativePath), 'utf8');
+}
+
+function exists(relativePath) {
+  try {
+    return statSync(join(ROOT, relativePath)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** Every `.js` file below `js/`, recursively, as paths relative to the repo root. */
+function collectJsFiles(dir = join(ROOT, 'js')) {
+  const files = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      files.push(...collectJsFiles(full));
+    } else if (entry.endsWith('.js')) {
+      files.push(full.slice(ROOT.length + 1));
+    }
+  }
+  return files.sort();
+}
+
+/** `src`/`href` values in HTML that point at files served by this app. */
+function localReferences(html) {
+  const refs = [];
+  for (const match of html.matchAll(/(?:src|href)\s*=\s*["']([^"']+)["']/g)) {
+    const value = match[1];
+    if (/^(https?:|data:|mailto:|tel:|about:|#)/i.test(value)) continue;
+    refs.push(value);
+  }
+  return refs;
+}
+
+/** Quoted entries of the `PRECACHE_LIST` array literal in the service worker. */
+function precachedPaths(swSource) {
+  const arrayLiteral = swSource.match(/const PRECACHE_LIST\s*=\s*\[([\s\S]*?)\];/);
+  assert.ok(arrayLiteral, 'sw.js must declare a PRECACHE_LIST array');
+  return [...arrayLiteral[1].matchAll(/["']([^"']+)["']/g)].map((match) => match[1]);
+}
+
+/** A path is subpath-safe when it is relative to the document/worker location. */
+function isRelative(path) {
+  return !path.startsWith('/') && !path.startsWith('//');
+}
+
+test('index.html references no root-absolute paths', () => {
+  const html = readText('index.html');
+  const offenders = localReferences(html).filter((ref) => !isRelative(ref));
+  assert.deepStrictEqual(offenders, [], `root-absolute references break subpath hosting: ${offenders.join(', ')}`);
+
+  // The plan's exact patterns must not appear anywhere in the markup.
+  assert.ok(!html.includes('src="/'), 'index.html must not use src="/..."');
+  assert.ok(!html.includes('href="/'), 'index.html must not use href="/..."');
+});
+
+test('manifest start_url, scope and icons are relative', () => {
+  const manifest = JSON.parse(readText('manifest.webmanifest'));
+  assert.ok(isRelative(manifest.start_url), `start_url must be relative, got ${manifest.start_url}`);
+  assert.ok(isRelative(manifest.scope), `scope must be relative, got ${manifest.scope}`);
+
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0, 'manifest must declare icons');
+  for (const icon of manifest.icons) {
+    assert.ok(isRelative(icon.src), `icon src must be relative, got ${icon.src}`);
+    assert.ok(exists(icon.src), `declared icon is missing on disk: ${icon.src}`);
+  }
+});
+
+test('service worker precache list and shell URL are relative', () => {
+  const swSource = readText('sw.js');
+  const shellUrl = swSource.match(/const SHELL_URL\s*=\s*["']([^"']+)["']/);
+  assert.ok(shellUrl, 'sw.js must declare SHELL_URL');
+  assert.ok(isRelative(shellUrl[1]), `SHELL_URL must be relative, got ${shellUrl[1]}`);
+
+  const paths = precachedPaths(swSource);
+  assert.ok(paths.length > 0, 'PRECACHE_LIST must not be empty');
+  const offenders = paths.filter((path) => !isRelative(path));
+  assert.deepStrictEqual(offenders, [], `root-absolute precache entries break subpath hosting: ${offenders.join(', ')}`);
+});
+
+test('every precached asset exists on disk', () => {
+  const paths = precachedPaths(readText('sw.js'));
+  const missing = paths.filter((path) => path !== './' && !exists(path.replace(/^\.\/$/, '')));
+  assert.deepStrictEqual(missing, [], `precached assets missing from the repository: ${missing.join(', ')}`);
+});
+
+test('every asset referenced by index.html exists on disk', () => {
+  const refs = localReferences(readText('index.html'));
+  assert.ok(refs.length > 0, 'index.html must reference the app assets');
+  const missing = refs.filter((ref) => !exists(ref.replace(/^\.\//, '')));
+  assert.deepStrictEqual(missing, [], `index.html references files that do not exist: ${missing.join(', ')}`);
+});
+
+test('no root-absolute URL literals in js modules', () => {
+  const offenders = [];
+  for (const file of collectJsFiles()) {
+    const source = readText(file);
+    for (const match of source.matchAll(/["']\/(?!\/)[A-Za-z0-9][^"']*["']/g)) {
+      offenders.push(`${file}: ${match[0]}`);
+    }
+  }
+  assert.deepStrictEqual(offenders, [], `root-absolute literals in js/ break subpath hosting: ${offenders.join(', ')}`);
+});
+
+test('regression guard: no same-origin root-absolute paths anywhere in the static shell', () => {
+  const scanned = ['index.html', 'manifest.webmanifest', 'sw.js', ...collectJsFiles()];
+  const offenders = [];
+  const remoteOrigins = [];
+
+  for (const relativePath of scanned) {
+    const source = readText(relativePath);
+    for (const match of source.matchAll(/["']([^"'\s]+)["']/g)) {
+      const value = match[1];
+      if (/^https?:\/\//i.test(value)) {
+        remoteOrigins.push(value);
+        continue;
+      }
+      if (value.startsWith('/') || value.startsWith('//')) {
+        offenders.push(`${relativePath}: ${value}`);
+      }
+    }
+  }
+
+  assert.deepStrictEqual(offenders, [], `same-origin root-absolute URLs found: ${offenders.join(', ')}`);
+  assert.ok(remoteOrigins.length > 0, 'remote API origins are expected and must stay untouched');
+  for (const origin of remoteOrigins) {
+    assert.ok(/^https:\/\/[A-Za-z0-9.-]+\//.test(origin), `remote origin must be an https URL with a host: ${origin}`);
+  }
 });
