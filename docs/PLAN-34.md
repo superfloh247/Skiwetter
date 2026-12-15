@@ -10,8 +10,8 @@ sections must be written in the registry order to produce a coherent document.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(subtasks 34.1–34.8 completed; 34.9 verifies the README
-  for German-only prose, factual accuracy and absence of plan references)_
+- **Current Status:** [X] Completed _(all subtasks 34.1–34.9 completed; `README.md` is a German-only
+  334-line document whose claims were verified against the code, config and vendored licences)_
 - **Target File:** `README.md` (single file for all subtasks)
 - **Prerequisites:** PLAN-31, PLAN-32, PLAN-33 (test suites must exist so the README can
   describe the real test commands), PLAN-07 (config), PLAN-30 (footer/attribution)
@@ -40,7 +40,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **34.6:** GitHub Pages Deployment section -> `docs/PLAN-34.6.md` (target: `README.md`; prereq: 34.5) — completed: Deployment auf GitHub Pages section covering the Pages subpath, .nojekyll, plain repo content and the service-worker caching strategy
 - [X] **34.7:** PWA-Installation, Sprachen und Themes section -> `docs/PLAN-34.7.md` (target: `README.md`; prereq: 34.1, 34.6) — completed: PWA install paths for Android/iOS, languages and theme modes as implemented, plus pull-to-refresh
 - [X] **34.8:** Lizenzen, Quellenangaben (Ko-fi) and Bekannte Einschränkungen -> `docs/PLAN-34.8.md` (target: `README.md`; prereq: 34.7) — completed: attribution list, Ko-fi URL and documented platform/provider limitations
-- [/] **34.9:** README verification (German-only, factual accuracy, no plan references) -> `docs/PLAN-34.9.md` (target: `README.md`; prereq: 34.1–34.8)
+- [X] **34.9:** README verification (German-only, factual accuracy, no plan references) -> `docs/PLAN-34.9.md` (target: `README.md`; prereq: 34.1–34.8) — completed: README verified against the repository; four inaccurate attribution claims and three wording errors fixed
 
 ## 2. Execution Results
 

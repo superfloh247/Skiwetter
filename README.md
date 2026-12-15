@@ -121,10 +121,10 @@ vendor/leaflet/
 
 | Datenquelle | Zweck | Lizenz | Hinweis |
 | --- | --- | --- | --- |
-| Open-Meteo (`https://api.open-meteo.com/v1/forecast`, `https://api.open-meteo.com/v1/elevation`) | 7-Tage-Vorhersage pro Stationshöhe, Höhenmodell als Ersatz für fehlende OSM-Höhen | CC BY 4.0 | Kein API-Schlüssel. Modelle werden in der Reihenfolge `best_match`, `icon_d2`, `icon_eu` versucht; Attribution „Open-Meteo.com“ steht im Footer. |
+| Open-Meteo (`https://api.open-meteo.com/v1/forecast`, `https://api.open-meteo.com/v1/elevation`) | 7-Tage-Vorhersage pro Stationshöhe, Höhenmodell als Ersatz für fehlende OSM-Höhen | CC BY 4.0 | Kein API-Schlüssel. Modelle werden in der Reihenfolge `best_match`, `icon_d2`, `icon_eu` versucht; die Quelle wird in der About-Sektion als „Open-Meteo“ genannt. |
 | GeoSphere Austria SNOWGRID-CL (`https://dataset.api.hub.geosphere.at/v1`) | modelliert analysierte Schneehöhe | CC BY 4.0 | Werte kommen in Metern an und werden in Zentimeter umgerechnet; Attribution „GeoSphere Austria“. |
 | GeoSphere Austria SYNOP (`https://dataset.api.hub.geosphere.at/v1`) | gemessene Schneehöhe von Wetterstationen | CC BY 4.0 | Auswahl aus einer kuratierten Liste österreichischer SYNOP-Stationen nach Entfernung und Höhenunterschied. |
-| OpenStreetMap / Overpass API (`https://overpass-api.de/api/interpreter`, `https://overpass.kumi.systems/api/interpreter`, `https://overpass.private.coffee/api/interpreter`) | Skigebietsflächen und Stationsknoten | ODbL | Anfragen nur beim Hinzufügen oder erneuten Scannen eines Skigebiets; die Instanzen werden der Reihe nach probiert. Attribution „© OpenStreetMap contributors“. |
+| OpenStreetMap / Overpass API (`https://overpass-api.de/api/interpreter`, `https://overpass.kumi.systems/api/interpreter`, `https://overpass.private.coffee/api/interpreter`) | Skigebietsflächen und Stationsknoten | ODbL | Anfragen nur beim Hinzufügen oder erneuten Scannen eines Skigebiets; die Instanzen werden der Reihe nach probiert. In der About-Sektion heißt die Quelle „© OpenStreetMap-Mitwirkende“. |
 | Nominatim (`https://nominatim.openstreetmap.org/reverse`) | Rückwärtsgeocoding für den Ortsnamen | ODbL | Nur Rückwärtsgeocoding, höchstens eine Anfrage pro Sekunde, Ergebnisse 30 Tage gecacht. |
 | OpenStreetMap-Kartenkacheln (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`) | Karte im Koordinatenpicker | ODbL (OpenStreetMap) | Kacheln werden nur solange der Picker geöffnet ist geladen. |
 | Leaflet 1.9.4 | Karte im Koordinatenpicker | BSD-2-Clause | Lokal unter `vendor/leaflet/` vendored, inklusive Lizenztext. |
@@ -248,7 +248,7 @@ API-Antworten und Kartenkacheln werden vom Service Worker bewusst nicht gecacht 
 die TTL-Cache der App zuständig. Ist eine neue Version installiert, meldet der Service Worker
 `update-ready` und die App zeigt einen lokalisierten Hinweis zum Neuladen.
 
-GitHub Pages html-Dateien können lange gecacht werden. Deshalb gibt es die versionierte Cache
+GitHub Pages kann HTML-Dateien lange cachen. Deshalb gibt es die versionierte Cache
 plus den Neulade-Hinweis: nach einem Update läuft nicht unbemerkt eine alte App-Version weiter.
 
 ## Als App installieren
@@ -262,7 +262,7 @@ als eigene Instanz mit eigenem Startbildschirm-Eintrag angelegt.
 **iOS Safari:** es gibt keinen automatischen Installationshinweis, weil iOS das Ereignis
 `beforeinstallprompt` nicht unterstützt. Die Installation läuft manuell über das
 Teilen-Symbol und „Zum Home-Bildschirm“. Für genau diesen Fall zeigt die App einen einmaligen
-Hinweisbanner unten am Bildschirm, das sich mit einem Schließen-Knopf entfernen lässt; der
+Hinweisbanner unten am Bildschirm, der sich mit einem Schließen-Knopf entfernen lässt; der
 Status wird in `localStorage` unter `ski-ios-hint-dismissed` gespeichert und erscheint danach
 nicht wieder. Der Banner wird nur auf iOS Safari im Nicht-Standalone-Modus angezeigt.
 
@@ -276,7 +276,7 @@ Deutsch ist die Standardsprache, Englisch ist über die Chips im Kopfbereich wä
 (`DE`/`EN`). Beim ersten Start wird die Sprache aus der Browser-Sprache erkannt; die bewusste
 Wahl wird in `localStorage` unter `ski-lang` gespeichert und beim nächsten Start wieder
 angewendet. Alle Texte stammen aus zwei Wörterbüchern unter `js/i18n/`, und die Testsuite prüft,
-dass beide dictionaries exakt die gleichen Schlüssel enthalten.
+dass beide Wörterbücher exakt die gleichen Schlüssel enthalten.
 
 ## Themes
 
@@ -304,7 +304,8 @@ Die App nennt ihre Quellen in derselben Reihenfolge wie die About-Sektion:
   Repository unter `vendor/leaflet/LICENSE`
 - **Schrift:** Inter, SIL Open Font License 1.1; der Lizenztext liegt unter `fonts/OFL.txt`
 
-Diese Hinweise zeigt die App im Footer und in der verlinkten About-Sektion, in beiden
+Diese Hinweise zeigt die App in der About-Sektion, die über den Link im Footer geöffnet
+wird, sowie im Kartenpicker als „Kartendaten © OpenStreetMap-Mitwirkende“ — jeweils in beiden
 Sprachen. Der Link „Unterstütze mich auf Ko-fi“ führt zu `https://ko-fi.com/florian500`,
 übernommen aus Segelwetter. Die Bedingungen der Open-Meteo-Free-Tier erlauben für
 nicht-kommerzielle Apps ausdrücklich Trinkgeld- bzw. Spenden-Einnahmen, etwa über Ko-fi.
