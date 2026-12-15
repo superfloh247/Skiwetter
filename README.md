@@ -116,3 +116,22 @@ vendor/leaflet/
 | `js/i18n/` | Übersetzungen (Deutsch, Englisch) und Sprachumschaltung |
 | `js/ui/` | Screens, Dialoge, Gesten und Theme |
 | `sw.js` | versionierter App-Shell-Cache und Offline-Auslieferung |
+
+## Datenquellen und APIs
+
+| Datenquelle | Zweck | Lizenz | Hinweis |
+| --- | --- | --- | --- |
+| Open-Meteo (`https://api.open-meteo.com/v1/forecast`, `https://api.open-meteo.com/v1/elevation`) | 7-Tage-Vorhersage pro Stationshöhe, Höhenmodell als Ersatz für fehlende OSM-Höhen | CC BY 4.0 | Kein API-Schlüssel. Modelle werden in der Reihenfolge `best_match`, `icon_d2`, `icon_eu` versucht; Attribution „Open-Meteo.com“ steht im Footer. |
+| GeoSphere Austria SNOWGRID-CL (`https://dataset.api.hub.geosphere.at/v1`) | modelliert analysierte Schneehöhe | CC BY 4.0 | Werte kommen in Metern an und werden in Zentimeter umgerechnet; Attribution „GeoSphere Austria“. |
+| GeoSphere Austria SYNOP (`https://dataset.api.hub.geosphere.at/v1`) | gemessene Schneehöhe von Wetterstationen | CC BY 4.0 | Auswahl aus einer kuratierten Liste österreichischer SYNOP-Stationen nach Entfernung und Höhenunterschied. |
+| OpenStreetMap / Overpass API (`https://overpass-api.de/api/interpreter`, `https://overpass.kumi.systems/api/interpreter`, `https://overpass.private.coffee/api/interpreter`) | Skigebietsflächen und Stationsknoten | ODbL | Anfragen nur beim Hinzufügen oder erneuten Scannen eines Skigebiets; die Instanzen werden der Reihe nach probiert. Attribution „© OpenStreetMap contributors“. |
+| Nominatim (`https://nominatim.openstreetmap.org/reverse`) | Rückwärtsgeocoding für den Ortsnamen | ODbL | Nur Rückwärtsgeocoding, höchstens eine Anfrage pro Sekunde, Ergebnisse 30 Tage gecacht. |
+| OpenStreetMap-Kartenkacheln (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`) | Karte im Koordinatenpicker | ODbL (OpenStreetMap) | Kacheln werden nur solange der Picker geöffnet ist geladen. |
+| Leaflet 1.9.4 | Karte im Koordinatenpicker | BSD-2-Clause | Lokal unter `vendor/leaflet/` vendored, inklusive Lizenztext. |
+| Inter (Schriftdateien unter `fonts/`) | UI-Schrift | SIL Open Font License 1.1 | Lizenztext in `fonts/OFL.txt`. |
+
+Für keine dieser Datenquellen ist ein API-Schlüssel oder ein Konto nötig.
+
+Die Antworten werden lokal mit festen Lebensdauern zwischengespeichert: Skigebiet und
+Stationen 30 Tage, Vorhersage 3 Stunden, gemessene Schneehöhe 1 Stunde, modellierte
+Schneehöhe 3 Stunden, Höhenmodell 30 Tage.
