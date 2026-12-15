@@ -135,3 +135,48 @@ Für keine dieser Datenquellen ist ein API-Schlüssel oder ein Konto nötig.
 Die Antworten werden lokal mit festen Lebensdauern zwischengespeichert: Skigebiet und
 Stationen 30 Tage, Vorhersage 3 Stunden, gemessene Schneehöhe 1 Stunde, modellierte
 Schneehöhe 3 Stunden, Höhenmodell 30 Tage.
+
+## Datenschutz
+
+Die App hat kein Konto und sammelt keine personenbezogenen Daten. Was das Gerät verlässt,
+sind ausschließlich Koordinaten und die dafür nötigen Abfragen:
+
+- **Open-Meteo:** Breite und Länge für die Vorhersage; zusätzlich die gerundete Höhe der
+  Station, wenn sie bekannt ist. Für Höhenabfragen werden nur Breite und Länge gesendet.
+- **GeoSphere Austria:** Breite und Länge für die SNOWGRID-CL-Abfrage. Für SYNOP wird nur die
+  Kennung der passend ausgewählten Station aus der kuratierten Stationsliste gesendet
+  (`station_ids`), keine Koordinaten und keine Umgebungsabfrage.
+- **Overpass / OpenStreetMap:** Breite, Länge und ein Suchradius; diese Anfrage läuft nur,
+  wenn ein Skigebiet hinzugefügt oder erneut gescannt wird.
+- **Nominatim:** Breite und Länge für Rückwärtsgeocoding, höchstens eine Anfrage pro Sekunde,
+  Ergebnisse 30 Tage lokal gecacht. Nie wird eine Vorwärtssuche durchgeführt.
+- **Kartendaten:** Kartenkacheln von `tile.openstreetmap.org` werden nur geladen, solange der
+  Koordinatenpicker geöffnet ist.
+
+Vom App-Code selbst werden kein Name, keine E-Mail-Adresse, keine IP-Adresse und keine
+Kontodaten erhoben. Es gibt weder Analysen noch Tracking und keine Drittanbieter-Skripte
+außer der lokal vendoreden Karte.
+
+Die Ortung des Geräts wird nur angefragt, wenn der Nutzer die Standort-Schaltfläche im
+Koordinatenpicker drückt — nie beim Start der App.
+
+Die Content Security Policy in `index.html` (`default-src 'self'`) beschränkt
+Netzzugriffe auf die eigene Herkunft sowie die oben genannten API-Hosts und den
+OSM-Kachelhost.
+
+### Lokale Speicherung
+
+Die App schreibt folgende Einträge in `localStorage`:
+
+- `ski-favorites`: Favoriten mit Koordinaten, Skigebiet, Stationsdaten und manuell
+  geändertem Namen oder Höhe.
+- `ski-theme`: gewähltes Theme (`auto`, `light` oder `dark`).
+- `ski-lang`: gewählte Sprache (`de` oder `en`).
+- `ski-cache-…`: gecachte API-Antworten mit ihrer Lebensdauer; `ski-cache-version` hält die
+  Cache-Version und verwirft bei einer neuen App-Version die alten Einträge.
+- `ski-ios-hint-dismissed`: Merker, dass der iOS-Hinweis ausgeblendet wurde.
+
+Auf iOS gilt: Safari und die als Home-Screen-App installierte Version haben getrennte
+`localStorage`, Favoriten wandern also nicht von einer zur anderen. iOS kann den Speicher
+nach etwa einer Woche ohne Nutzung wieder entfernen; die App baut dann aus den verbleibenden
+Daten erneut auf und verliert nur die Favoritenliste.

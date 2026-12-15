@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [/] In Progress _(appending `## Datenschutz` to `README.md`)_
+- **Current Status:** [X] Completed _(Datenschutz section appended; hosts, storage keys and CSP verified against the source)_
 - **Target File:** `README.md` (append after `## Datenquellen und APIs`)
 - **Prerequisites:** PLAN-34.3
 
@@ -68,20 +68,84 @@ Global invariants: German prose; every claim must be traceable to code (`js/api/
 
 ## 5. Local Verification & Acceptance Criteria
 
-- [ ] **Automated Test Run:** `npm test` (documentation-only change; suite stays green)
-- [ ] **Behavioral Assertion:** each endpoint named in the section appears in
+- [x] **Automated Test Run:** `npm test` (documentation-only change; suite stays green)
+- [x] **Behavioral Assertion:** each endpoint named in the section appears in
   `js/config.js`; each storage key named appears in the source; `grep -c "PLAN-" README.md`
   prints `0`.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results & Documentation
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
+- **Implementation Details:** Appended `## Datenschutz` (with an `### Lokale Speicherung`
+  subsection) to `README.md` after `## Datenquellen und APIs`. It states per destination which
+  data leaves the device, taken from the actual request builders: Open-Meteo receives
+  `latitude`/`longitude` plus `elevation` only when a finite elevation is known, and the value
+  is rounded (`params.set('elevation', String(Math.round(elevation)))` in
+  `js/api/openMeteo.js`); the elevation endpoint gets coordinates only. GeoSphere receives
+  `lat_lon` for SNOWGRID-CL and only `station_ids` for SYNOP (`js/api/geosphere.js`), never a
+  bbox. Overpass receives lat/lon plus a rounded radius and only runs on add/rescan
+  (`js/api/overpass.js`). Nominatim receives lat/lon with `zoom=14`, reverse geocoding only,
+  serialised through the request queue and cached under `nominatim-<lat>-<lon>` for 30 days
+  (`js/api/nominatim.js`). Map tiles come from `tile.openstreetmap.org` and are loaded only
+  while the picker is open. The section then states in German that the app itself collects no
+  name, e-mail, IP or account data, uses no analytics or tracking and no third-party scripts
+  beyond the locally vendored map, that geolocation is requested only on the location button
+  (`js/ui/picker.js` calls `navigator.geolocation.getCurrentPosition` inside the button's
+  click handler), and that the CSP in `index.html` restricts network access to the listed API
+  hosts and the tile host. Finally it lists the five `localStorage` keys with their contents:
+  `ski-favorites` (`js/core/store.js`), `ski-theme` (`js/ui/theme.js`), `ski-lang`
+  (`js/i18n/i18n.js`), `ski-cache-…` plus `ski-cache-version` (`js/core/cache.js`) and
+  `ski-ios-hint-dismissed` (`js/ui/iosHint.js`), and the iOS notes about separate
+  `localStorage` for Safari versus the home-screen app and storage eviction after roughly a
+  week of non-use.
 
-- **Implementation Details:** _[Developer Agent: Describe exactly what you changed, refactored, or added here]_
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent: Paste passing test logs or console outputs here]
+$ grep -c "PLAN-" README.md
+0
+
+$ npm test
+ℹ tests 221
+ℹ pass 217
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 4
+
+# storage keys: present in source and in README
+ski-favorites source: true readme: true
+ski-theme source: true readme: true
+ski-lang source: true readme: true
+ski-cache- source: true readme: true
+ski-cache-version source: true readme: true
+ski-ios-hint-dismissed source: true readme: true
+
+# hosts: present in js/config.js and in README
+api.open-meteo.com config: true readme: true
+dataset.api.hub.geosphere.at config: true readme: true
+overpass-api.de config: true readme: true
+overpass.kumi.systems config: true readme: true
+overpass.private.coffee config: true readme: true
+nominatim.openstreetmap.org config: true readme: true
+tile.openstreetmap.org config: true readme: true
+
+CSP default-src 'self': true
+station_ids in geosphere: true
+elevation rounded in openMeteo: true
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent: Note any unexpected issues encountered and how they were handled]_
+- **Discovered Anomalies/Edge Cases:**
+  - The spec's wording “for elevation queries, the rounded elevation is sent to Open-Meteo”
+    is imprecise: the rounding applies to the **forecast** request (`elevation` parameter in
+    `buildForecastUrl`), while the elevation endpoint receives only lat/lon. The README states
+    both cases separately so the claim stays accurate.
+  - SYNOP requests are matched locally against the curated `SYNOP_STATIONS` list before any
+    network call, so only the selected station id leaves the device — verified by the
+    `station_ids` parameter in `js/api/geosphere.js` (the module comment explicitly forbids
+    bbox queries).
+  - `ski-cache-version` is not part of the spec's key list but is written by
+    `js/core/cache.js` and drives the cache purge on a new app version, so it is documented
+    together with the `ski-cache-…` entries rather than omitted.
+  - Browsers cannot set a `User-Agent` header, so the tile/Nominatim attribution policies rely
+    on the browser's own headers (`js/api/overpass.js` comment); the README therefore does not
+    claim a custom User-Agent.
+  - No application code was changed; the suite stayed at 221 tests / 217 pass / 4 skipped.
