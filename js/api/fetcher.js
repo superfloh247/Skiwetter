@@ -44,12 +44,14 @@ export async function fetchJson(url, options = {}, deps = {}) {
   const maxRetries = deps.maxRetries ?? CONFIG.maxRetries;
 
   let lastError = null;
+  let nextDelay = null;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     if (attempt > 0) {
-      const base = 1000 * Math.pow(2, attempt - 1);
-      const jitter = Math.random() * 500;
-      await sleepImpl(base + jitter);
+      // A Retry-After from a previous 429 overrides the exponential backoff.
+      const delay = nextDelay ?? 1000 * Math.pow(2, attempt - 1) + Math.random() * 500;
+      nextDelay = null;
+      await sleepImpl(delay);
     }
 
     const controller = new AbortController();
@@ -63,6 +65,7 @@ export async function fetchJson(url, options = {}, deps = {}) {
       if (response.status === 429) {
         lastError = new FetchHttpError(429, url);
         lastError.retryAfterMs = parseRetryAfter(response, 30000);
+        nextDelay = lastError.retryAfterMs;
         continue;
       }
       if (response.status >= 500) {

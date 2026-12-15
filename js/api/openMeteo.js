@@ -30,7 +30,10 @@ export async function fetchElevation(lat, lon, deps = {}) {
   const url = `${CONFIG.endpoints.openMeteoElevation}?latitude=${lat}&longitude=${lon}`;
   const doFetch = deps.fetchJson || fetchJson;
   const data = await doFetch(url);
-  const elevation = Array.isArray(data) ? data[0] : data && data.elevation;
+  // The endpoint answers `{"elevation": [<metres>]}`; older shapes returned the
+  // array directly and a plain number is accepted too.
+  const raw = data && typeof data === 'object' && !Array.isArray(data) ? data.elevation : data;
+  const elevation = Array.isArray(raw) ? raw[0] : raw;
   if (typeof elevation !== 'number') {
     throw new Error('Open-Meteo elevation response missing elevation value');
   }
