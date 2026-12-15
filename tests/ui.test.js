@@ -22,7 +22,18 @@ import {
 } from '../js/ui/theme.js';
 import { PTR_THRESHOLD_PX, setupPullToRefresh } from '../js/ui/ptr.js';
 import { DISMISS_KEY, initIosHint, isIosSafari, isStandalone } from '../js/ui/iosHint.js';
-import { registerDictionaries, t } from '../js/i18n/i18n.js';
+import {
+  DEFAULT_LANGUAGE,
+  STORAGE_KEY,
+  SUPPORTED_LANGUAGES,
+  applyTranslations,
+  detectLanguage,
+  getLanguage,
+  initI18n,
+  registerDictionaries,
+  setLanguage,
+  t,
+} from '../js/i18n/i18n.js';
 import de from '../js/i18n/de.js';
 import en from '../js/i18n/en.js';
 import { installGlobals, makeFakeDocument, makeFakeMatchMedia, makeFakeStorage } from './helpers.js';
@@ -668,6 +679,224 @@ test('no container means no hint', () => {
   } finally {
     restore();
   }
+});
+
+// ---------------------------------------------------------------------------
+// i18n behaviour
+// ---------------------------------------------------------------------------
+
+/**
+ * Run an i18n scenario against fresh deps and restore the module's global
+ * state afterwards, so later UI suites keep translating in German.
+ */
+function withI18n({ navLang = 'de-AT', initial = {}, storage, doc } = {}, run) {
+  const activeStorage = storage || makeFakeStorage(initial);
+  const document = doc || makeFakeDocument();
+  const previousLanguage = getLanguage();
+  initI18n({
+    storage: activeStorage,
+    navigator: { language: navLang },
+    document,
+    dictionaries: { de, en },
+  });
+  try {
+    return { storage: activeStorage, document, result: run(activeStorage, document) };
+  } finally {
+    registerDictionaries({ de, en });
+    initI18n({
+      storage: makeFakeStorage({ [STORAGE_KEY]: previousLanguage }),
+      navigator: { language: 'de' },
+      document: makeFakeDocument(),
+      dictionaries: { de, en },
+    });
+  }
+}
+
+/** Capture `console.warn` output while `run` executes. */
+function captureWarnings(run) {
+  const original = console.warn;
+  const warnings = [];
+  console.warn = (...args) => { warnings.push(args.join(' ')); };
+  try {
+    return { value: run(), warnings };
+  } finally {
+    console.warn = original;
+  }
+}
+
+/** A dictionary key carrying exactly one `{placeholder}` and differing between languages. */
+function interpolatableKey() {
+  const placeholders = (value) => [...value.matchAll(/\{(\w+)\}/g)];
+  const key = Object.keys(de).find(
+    (k) => de[k] !== en[k] && placeholders(de[k]).length === 1 && placeholders(en[k]).length === 1
+  );
+  assert.ok(key, 'at least one key must interpolate');
+  return key;
+}
+
+test('detectLanguage maps German variants to de', () => {
+  assert.strictEqual(SUPPORTED_LANGUAGES.length, 2);
+  assert.strictEqual(DEFAULT_LANGUAGE, 'de');
+
+  for (const navLang of ['de', 'de-AT', 'de-DE', 'DE-at', 'de-CH']) {
+    assert.strictEqual(detectLanguage(navLang), 'de', `${navLang} resolves to de`);
+  }
+  for (const navLang of ['en', 'en-US', 'fr', 'it', '', undefined, null]) {
+    assert.strictEqual(detectLanguage(navLang), 'en', `${navLang} resolves to en`);
+  }
+});
+
+test('initI18n persists the detected language', () => {
+  const { storage, result } = withI18n({ navLang: 'en-US' }, () => getLanguage());
+  assert.strictEqual(result, 'en');
+  assert.strictEqual(storage.getItem(STORAGE_KEY), 'en', 'the detection is persisted');
+});
+
+test('a persisted selection overrides detection', () => {
+  const { result } = withI18n({ navLang: 'en-US', initial: { [STORAGE_KEY]: 'de' } }, () => getLanguage());
+  assert.strictEqual(result, 'de', 'the stored choice wins over the browser language');
+});
+
+test('an invalid persisted value falls back to detection', () => {
+  const { storage, result } = withI18n({ navLang: 'en-US', initial: { [STORAGE_KEY]: 'xx' } }, () => getLanguage());
+  assert.strictEqual(result, 'en');
+  assert.strictEqual(storage.getItem(STORAGE_KEY), 'en', 'the invalid value is rewritten');
+});
+
+test('initI18n sets the html lang attribute', () => {
+  const german = withI18n({ navLang: 'de-AT' }, (_s, doc) => doc.documentElement.getAttribute('lang'));
+  assert.strictEqual(german.result, 'de');
+
+  const english = withI18n({ navLang: 'en-US' }, (_s, doc) => doc.documentElement.getAttribute('lang'));
+  assert.strictEqual(english.result, 'en');
+});
+
+test('setLanguage persists, updates lang and dispatches languageChanged', () => {
+  const { storage, document, result } = withI18n({ navLang: 'de-AT' }, () => {
+    setLanguage('en');
+    return getLanguage();
+  });
+  assert.strictEqual(result, 'en');
+  assert.strictEqual(storage.getItem(STORAGE_KEY), 'en');
+  assert.strictEqual(document.documentElement.getAttribute('lang'), 'en');
+
+  const changeEvents = document.events.filter((event) => event.type === 'languageChanged');
+  assert.strictEqual(changeEvents.length, 1, 'exactly one change event is dispatched');
+  assert.strictEqual(changeEvents[0].detail.language, 'en');
+});
+
+test('setLanguage ignores unsupported languages', () => {
+  const { storage, document, result } = withI18n({ navLang: 'de-AT' }, () => {
+    setLanguage('fr');
+    return getLanguage();
+  });
+  assert.strictEqual(result, 'de', 'an unsupported language leaves the active one untouched');
+  assert.strictEqual(storage.getItem(STORAGE_KEY), 'de');
+  assert.strictEqual(document.events.length, 0, 'no event is dispatched');
+});
+
+test('t interpolates named parameters', () => {
+  const key = interpolatableKey();
+  const placeholder = de[key].match(/\{(\w+)\}/)[1];
+  const params = { [placeholder]: 'XYZ' };
+
+  withI18n({ navLang: 'de-AT' }, () => {
+    const german = t(key, params);
+    assert.ok(german.includes('XYZ'), 'the German string is interpolated');
+    assert.ok(!german.includes(`{${placeholder}}`), 'no placeholder survives');
+    assert.strictEqual(german, de[key].replaceAll(`{${placeholder}}`, 'XYZ'));
+
+    setLanguage('en');
+    const english = t(key, params);
+    assert.ok(english.includes('XYZ'), 'the English string is interpolated');
+    assert.strictEqual(english, en[key].replaceAll(`{${placeholder}}`, 'XYZ'));
+  });
+});
+
+test('t returns the key and warns for missing keys', () => {
+  const { value, warnings } = captureWarnings(() => t('no.such.key'));
+  assert.strictEqual(value, 'no.such.key', 'the raw key is returned');
+  assert.strictEqual(warnings.length, 1, 'a missing key must not be silent');
+  assert.ok(warnings[0].includes('no.such.key'), 'the warning names the key');
+});
+
+test('t follows the active language', () => {
+  const key = Object.keys(de).find((k) => de[k] !== en[k]);
+  assert.ok(key, 'the dictionaries must differ somewhere');
+
+  withI18n({ navLang: 'de-AT' }, () => {
+    assert.strictEqual(t(key), de[key]);
+    setLanguage('en');
+    assert.strictEqual(t(key), en[key]);
+  });
+});
+
+test('applyTranslations fills text, aria-label and title', () => {
+  const textKey = Object.keys(de).find((k) => de[k] !== en[k]);
+  const ariaKey = Object.keys(de).find((k) => k !== textKey && de[k] !== en[k]);
+  const titleKey = Object.keys(de).find((k) => k !== textKey && k !== ariaKey && de[k] !== en[k]);
+
+  withI18n({ navLang: 'de-AT' }, (_s, doc) => {
+    const textNode = doc.createElement('span');
+    textNode.setAttribute('data-i18n', textKey);
+    const ariaNode = doc.createElement('button');
+    ariaNode.setAttribute('data-i18n-aria', ariaKey);
+    const titleNode = doc.createElement('div');
+    titleNode.setAttribute('data-i18n-title', titleKey);
+    const untouched = doc.createElement('p');
+    doc.body.appendChild(textNode);
+    doc.body.appendChild(ariaNode);
+    doc.body.appendChild(titleNode);
+    doc.body.appendChild(untouched);
+
+    applyTranslations(doc);
+
+    assert.strictEqual(textNode.textContent, de[textKey]);
+    assert.strictEqual(ariaNode.getAttribute('aria-label'), de[ariaKey]);
+    assert.strictEqual(titleNode.getAttribute('title'), de[titleKey]);
+    assert.strictEqual(untouched.textContent, '', 'nodes without i18n attributes stay untouched');
+
+    setLanguage('en');
+    applyTranslations(doc);
+    assert.strictEqual(textNode.textContent, en[textKey], 're-applying follows the new language');
+    assert.strictEqual(ariaNode.getAttribute('aria-label'), en[ariaKey]);
+    assert.strictEqual(titleNode.getAttribute('title'), en[titleKey]);
+  });
+});
+
+test('applyTranslations tolerates a missing or empty root', () => {
+  withI18n({}, () => {
+    assert.doesNotThrow(() => applyTranslations(null));
+    assert.doesNotThrow(() => applyTranslations(undefined));
+    assert.doesNotThrow(() => applyTranslations({}), 'a root without querySelectorAll is ignored');
+    assert.doesNotThrow(() => applyTranslations(makeFakeDocument()), 'an empty document is fine');
+  });
+});
+
+test('registerDictionaries swaps the active dictionary set', () => {
+  const previousLanguage = getLanguage();
+  registerDictionaries({ de: { 'x.y': 'DE' }, en: { 'x.y': 'EN' } });
+  try {
+    setLanguage('de');
+    assert.strictEqual(t('x.y'), 'DE');
+    setLanguage('en');
+    assert.strictEqual(t('x.y'), 'EN');
+  } finally {
+    registerDictionaries({ de, en });
+    setLanguage(previousLanguage);
+  }
+});
+
+test('storage failures do not break language selection', () => {
+  const failing = {
+    getItem() { throw new Error('storage unavailable'); },
+    setItem() { throw new Error('quota exceeded'); },
+  };
+  const { result } = withI18n({ navLang: 'en-US', storage: failing }, () => {
+    setLanguage('de');
+    return getLanguage();
+  });
+  assert.strictEqual(result, 'de', 'in-memory selection still applies');
 });
 
 test('storage failures do not break theme application', () => {

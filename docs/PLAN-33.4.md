@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [X] Completed _(i18n behaviour tests appended to `tests/ui.test.js`)_
 - **Target File:** `tests/ui.test.js` (append the i18n behaviour tests)
 - **Prerequisites:** PLAN-31.1
 
@@ -77,21 +77,107 @@ function i18nDeps({ navLang = 'de-AT', initial = {} } = {}) { /* -> { storage, n
 
 ## 5. Local Verification & Acceptance Criteria
 
-- [ ] **Automated Test Run:** `node --test tests/ui.test.js` and `npm test`
-- [ ] **Behavioral Assertion:** REQ-I18N-01/02/03/04/05 hold — detection, persisted
+- [x] **Automated Test Run:** `node --test tests/ui.test.js` and `npm test`
+- [x] **Behavioral Assertion:** REQ-I18N-01/02/03/04/05 hold — detection, persisted
   override, interpolation, missing-key visibility, attribute translation, change event.
-- [ ] **Regression Assertion:** `npm test` stays green (the existing completeness suite in
+- [x] **Regression Assertion:** `npm test` stays green (the existing completeness suite in
   `tests/i18n.test.js` must remain green).
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
 <!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
-- **Implementation Details:** _[Developer Agent: Describe exactly what you changed, refactored, or added here]_
+- **Implementation Details:**
+  Appended an i18n-behaviour section to `tests/ui.test.js` (14 new `node:test` cases, no production
+  code touched). The import from `js/i18n/i18n.js` was expanded to
+  `DEFAULT_LANGUAGE`, `STORAGE_KEY`, `SUPPORTED_LANGUAGES`, `applyTranslations`, `detectLanguage`,
+  `getLanguage`, `initI18n`, `registerDictionaries`, `setLanguage` and `t`. Because `i18n.js` keeps
+  module-level state (`currentLanguage`, `dictionaries`, `deps`) that the earlier theme/PTR/iOS-hint
+  suites depend on, every scenario runs inside a `withI18n({ navLang, initial, storage, doc }, run)`
+  wrapper: it calls `initI18n` with fresh `makeFakeStorage()`/`makeFakeDocument()` deps, executes the
+  assertions, and in a `finally` block restores the real dictionaries and re-initialises the module
+  with the language captured from `getLanguage()` before the scenario — so state cannot leak into
+  later tests regardless of an assertion failure. A second helper, `captureWarnings(run)`, swaps
+  `console.warn` for a collector and returns `{ value, warnings }`. A third helper,
+  `interpolatableKey()`, discovers a dictionary key that carries exactly one `{placeholder}` and
+  whose German and English strings differ, so interpolation is asserted against values read from
+  `de.js`/`en.js` rather than copied text. Coverage: `detectLanguage` for `de`, `de-AT`, `de-DE`,
+  `DE-at`, `de-CH` and for `en`, `en-US`, `fr`, `it`, `''`, `undefined`, `null`; persisted detection
+  (`storage.getItem(STORAGE_KEY)`), persisted override, invalid stored value rewritten to the
+  detected language, `<html lang>` set on init, `setLanguage` persisting + updating `lang` +
+  dispatching exactly one `languageChanged` event with `detail.language`, unsupported languages
+  leaving state untouched and dispatching nothing, interpolation in both languages, missing keys
+  returning the raw key plus one warning naming the key, `t` following the active language,
+  `applyTranslations` filling `textContent`/`aria-label`/`title` from `data-i18n`,
+  `data-i18n-aria` and `data-i18n-title` (and leaving untagged nodes untouched, then re-applying
+  after a language switch), tolerance for `null`/`undefined`/`{}`/empty-document roots,
+  `registerDictionaries` swapping the dictionary set and restoring it, and storage whose
+  `getItem`/`setItem` throw still yielding a working in-memory selection.
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent: Paste passing test logs or console outputs here]
+$ node --test tests/ui.test.js
+✔ detectLanguage maps German variants to de (0.052791ms)
+✔ initI18n persists the detected language (0.117542ms)
+✔ a persisted selection overrides detection (0.05725ms)
+✔ an invalid persisted value falls back to detection (0.047833ms)
+✔ initI18n sets the html lang attribute (0.076125ms)
+✔ setLanguage persists, updates lang and dispatches languageChanged (0.122459ms)
+✔ setLanguage ignores unsupported languages (0.048ms)
+✔ t interpolates named parameters (0.224417ms)
+✔ t returns the key and warns for missing keys (0.058041ms)
+✔ t follows the active language (0.060125ms)
+✔ applyTranslations fills text, aria-label and title (0.1705ms)
+✔ applyTranslations tolerates a missing or empty root (0.113333ms)
+✔ registerDictionaries swaps the active dictionary set (0.038958ms)
+✔ storage failures do not break language selection (0.07675ms)
+ℹ tests 48
+ℹ suites 0
+ℹ pass 48
+ℹ fail 0
+ℹ cancelled 0
+ℹ todo 0
+ℹ duration_ms 78.069625
+
+$ npm test
+ℹ tests 198
+ℹ suites 0
+ℹ pass 194
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 4
+ℹ todo 0
+ℹ duration_ms 109.460708
+
+$ grep -c "PLAN" tests/ui.test.js
+0
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent: Note any unexpected issues encountered and how they were handled]_
+- **Discovered Anomalies/Edge Cases:**
+  1. **The interpolation key search initially chose a two-placeholder string.** The first version
+     selected the first key whose German and English strings were identical and contained `{`, which
+     turned out to be `favorites.forecastSummary` (`{temp} °C · {weather}`); the test then only
+     checked the first placeholder and silently left `{weather}` in the output. The helper now
+     counts placeholders with `matchAll(/\{(\w+)\}/g)` and requires exactly one in each language
+     plus a German/English difference, which selects `favorites.lastUpdate` (`Stand: {time}` /
+     `As of: {time}`) and asserts the full substituted string against `de[key].replaceAll(...)` and
+     `en[key].replaceAll(...)`.
+  2. **`i18n.js` holds module-level state shared across suites.** `initI18n` overwrites `deps` and
+     `dictionaries`, and `setLanguage` mutates `currentLanguage`. Without restoring, the theme,
+     PTR and iOS-hint suites (which translate through `t()`) would run in English or against the
+     swapped dictionary. `withI18n` therefore restores dictionaries and language in a `finally`
+     block; the `registerDictionaries` test does the same with its minimal `{ de: { 'x.y' }, en: … }`
+     map.
+  3. **`setLanguage` dispatches `CustomEvent`, which Node provides.** Node 24 exposes a global
+     `CustomEvent`, so the fake document's `dispatchEvent` receives a real event object and
+     `detail.language` is readable; no DOM polyfill was needed.
+  4. **`applyTranslations` reads attributes, not classes.** The fake document's `querySelectorAll`
+     supports `[attr]` selectors, so nodes must be attached to `document.body` to be found; nodes
+     created but not appended are invisible to the translation pass. The test appends them and also
+     verifies an untagged node stays empty.
+  5. **`index.html` currently carries no `data-i18n` attributes** (its text nodes are empty and the
+     UI renders from JS). `applyTranslations` is therefore exercised through synthetic nodes rather
+     than the real markup; the existing completeness test in `tests/i18n.test.js` still guards that
+     the markup contains no literal user-visible text.
+  6. **No production defects found in `js/i18n/i18n.js`.** Missing keys warn and return the raw key,
+     storage failures are swallowed, and unsupported languages are rejected before any state change.
