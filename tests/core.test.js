@@ -10,8 +10,11 @@ import assert from 'node:assert';
 import { clusterComponents, scoreCandidate } from '../js/core/geo.js';
 import {
   attachStationsToLifts,
+  deriveMidStation,
   filterRelevantStations,
   haversineM,
+  selectMidStation,
+  selectValleySummit,
 } from '../js/core/stations.js';
 
 /** Reference latitude used for synthetic coordinates (alpine range). */
@@ -323,4 +326,197 @@ test('attachStationsToLifts ignores ways without aerialway tags and single-node 
   ]);
   assert.strictEqual(terminals.size, 0);
 });
+
+// ---------------------------------------------------------------------------
+// selectValleySummit / selectMidStation / deriveMidStation
+// ---------------------------------------------------------------------------
+
+/** Station shape as produced by `resolveElevations()`. */
+function station(id, elevation, lat, lon, opts = {}) {
+  return {
+    id: `osm-${id}`,
+    name: opts.name ?? null,
+    nameGenerated: opts.nameGenerated ?? false,
+    coordinate: { lat, lon },
+    elevation,
+    elevationSource: opts.elevationSource ?? 'osm',
+    osmNodeId: id,
+    manuallyAdjusted: false,
+    isTerminal: opts.isTerminal ?? true,
+    stationType: opts.stationType ?? null,
+  };
+}
+
+/** Median of the given elevations, mirroring the module's own formula. */
+function medianOf(elevations) {
+  const sorted = [...elevations].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? sorted[mid]
+    : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/** Station whose elevation is closest to the median; ties keep input order. */
+function nearestToMedian(stations) {
+  const median = medianOf(stations.map((s) => s.elevation));
+  let best = stations[0];
+  for (const s of stations) {
+    if (Math.abs(s.elevation - median) < Math.abs(best.elevation - median)) {
+      best = s;
+    }
+  }
+  return best;
+}
+
+test('selectValleySummit picks lowest and highest elevation', () => {
+  const stations = [
+    station(600, 1200, BASE_LAT, BASE_LON),
+    station(601, 900, BASE_LAT, lonEast(BASE_LAT, BASE_LON, 300)),
+    station(602, 2100, latNorth(BASE_LAT, 1500), BASE_LON),
+  ];
+
+  const { valley, summit } = selectValleySummit(stations, BASE_LAT, BASE_LON);
+  assert.strictEqual(valley.elevation, 900);
+  assert.strictEqual(summit.elevation, 2100);
+  assert.strictEqual(valley.osmNodeId, 601);
+  assert.strictEqual(summit.osmNodeId, 602);
+});
+
+test('selectValleySummit breaks elevation ties by distance', () => {
+  const near = station(700, 1200, BASE_LAT, BASE_LON);
+  const far = station(701, 1200, BASE_LAT, lonEast(BASE_LAT, BASE_LON, 2000));
+  assert.ok(haversineM(BASE_LAT, BASE_LON, far.coordinate.lat, far.coordinate.lon) > 1000);
+
+  const singleLevel = selectValleySummit([far, near], BASE_LAT, BASE_LON);
+  assert.strictEqual(singleLevel.valley, near, 'nearest station wins the valley tie');
+  assert.strictEqual(singleLevel.summit, near, 'nearest station wins the summit tie');
+
+  const withSummit = selectValleySummit(
+    [far, near, station(702, 2100, latNorth(BASE_LAT, 1200), BASE_LON)],
+    BASE_LAT,
+    BASE_LON
+  );
+  assert.strictEqual(withSummit.valley, near, 'lowest level resolves to the nearer station');
+  assert.strictEqual(withSummit.summit.elevation, 2100);
+});
+
+test('selectValleySummit falls back to the full pool when no terminals exist', () => {
+  const stations = [
+    station(800, 1000, BASE_LAT, BASE_LON, { isTerminal: false }),
+    station(801, 1800, latNorth(BASE_LAT, 900), BASE_LON, { isTerminal: false }),
+  ];
+
+  const { valley, summit } = selectValleySummit(stations, BASE_LAT, BASE_LON);
+  assert.strictEqual(valley?.elevation, 1000);
+  assert.strictEqual(summit?.elevation, 1800);
+  assert.ok(valley && summit, 'non-empty pool never yields null');
+});
+
+test('selectValleySummit returns null for an empty pool', () => {
+  assert.deepStrictEqual(selectValleySummit([], BASE_LAT, BASE_LON), {
+    valley: null,
+    summit: null,
+  });
+});
+
+test('selectMidStation picks the station nearest the median elevation', () => {
+  const stations = [
+    station(900, 900, BASE_LAT, BASE_LON),
+    station(901, 1100, BASE_LAT, lonEast(BASE_LAT, BASE_LON, 400)),
+    station(902, 1500, BASE_LAT, lonEast(BASE_LAT, BASE_LON, 900)),
+    station(903, 1800, latNorth(BASE_LAT, 1000), BASE_LON),
+    station(904, 2100, latNorth(BASE_LAT, 1600), BASE_LON),
+  ];
+
+  const { valley, summit } = selectValleySummit(stations, BASE_LAT, BASE_LON);
+  const mid = selectMidStation(stations, valley, summit);
+
+  const median = medianOf(stations.map((s) => s.elevation));
+  assert.strictEqual(median, 1500, 'odd station count gives the middle elevation');
+  assert.strictEqual(mid.elevation, 1500);
+  assert.strictEqual(mid.osmNodeId, 902);
+  assert.notStrictEqual(mid, valley);
+  assert.notStrictEqual(mid, summit);
+
+  // Even counts put the median exactly between the two middle stations, so both
+  // candidates tie and the module keeps the first one in input order.
+  const four = stations.slice(0, 4);
+  const fourPick = selectValleySummit(four, BASE_LAT, BASE_LON);
+  const midFour = selectMidStation(four, fourPick.valley, fourPick.summit);
+  const medianFour = medianOf(four.map((s) => s.elevation));
+  assert.strictEqual(medianFour, 1300);
+  assert.strictEqual(midFour.elevation, 1100, 'median tie resolves to the first candidate');
+  assert.strictEqual(
+    Math.abs(midFour.elevation - medianFour),
+    Math.abs(1500 - medianFour),
+    'both intermediate stations are equally close to the median'
+  );
+});
+
+test('selectMidStation prefers named candidates over unnamed ones', () => {
+  const valley = station(1000, 900, BASE_LAT, BASE_LON, { name: 'Tal' });
+  const summit = station(1001, 2100, latNorth(BASE_LAT, 1500), BASE_LON, { name: 'Gipfel' });
+  const unnamed = station(1002, 1400, BASE_LAT, lonEast(BASE_LAT, BASE_LON, 500));
+  const named = station(1003, 1400, BASE_LAT, lonEast(BASE_LAT, BASE_LON, 1200), { name: 'Mittel' });
+
+  const stations = [valley, unnamed, named, summit];
+  const median = medianOf(stations.map((s) => s.elevation));
+  assert.strictEqual(median, 1400);
+  assert.strictEqual(
+    Math.abs(unnamed.elevation - median),
+    Math.abs(named.elevation - median),
+    'both candidates are equally close to the median, so only the name can decide'
+  );
+
+  const mid = selectMidStation(stations, valley, summit);
+  assert.strictEqual(mid.osmNodeId, 1003, 'named candidate wins over the unnamed one');
+  assert.strictEqual(mid.name, 'Mittel');
+
+  // Without any named candidate the nearest-to-median station is returned.
+  const unnamedOnly = [valley, unnamed, station(1004, 1700, BASE_LAT, lonEast(BASE_LAT, BASE_LON, 1400)), summit];
+  const fallback = selectMidStation(unnamedOnly, valley, summit);
+  assert.strictEqual(fallback.name, null);
+  assert.strictEqual(fallback.osmNodeId, 1002, 'first unnamed candidate nearest the median');
+});
+
+test('selectMidStation returns null when fewer than three stations exist', () => {
+  const two = [
+    station(1100, 900, BASE_LAT, BASE_LON),
+    station(1101, 1500, latNorth(BASE_LAT, 800), BASE_LON),
+  ];
+  assert.strictEqual(selectMidStation(two, two[0], two[1]), null);
+
+  // Three entries that are all valley or summit duplicates leave no candidate.
+  const dup = station(1102, 1000, BASE_LAT, BASE_LON);
+  const dupSummit = station(1103, 1500, latNorth(BASE_LAT, 900), BASE_LON);
+  const duplicates = [dup, dup, dupSummit];
+  assert.strictEqual(duplicates.length, 3);
+  assert.strictEqual(selectMidStation(duplicates, dup, dupSummit), null);
+});
+
+test('deriveMidStation flags a generated mid station', () => {
+  const lower = station(1200, 900, BASE_LAT, BASE_LON, { name: 'Tal' });
+  const upper = station(1201, 1200, latNorth(BASE_LAT, 700), BASE_LON, { name: 'Berg' });
+
+  const derived = deriveMidStation([lower, upper]);
+  assert.strictEqual(derived.derivedMid, true);
+  assert.strictEqual(derived.nameGenerated, true);
+  assert.strictEqual(derived.name, null, 'generated label replaces the mapped name');
+  assert.strictEqual(derived.elevation, lower.elevation, 'ties keep the first station');
+  assert.deepStrictEqual(derived.coordinate, lower.coordinate);
+  assert.strictEqual(derived.osmNodeId, 1200);
+
+  // Unambiguous case: the middle station is exactly the median.
+  const three = [
+    station(1202, 900, BASE_LAT, BASE_LON),
+    station(1203, 1500, BASE_LAT, lonEast(BASE_LAT, BASE_LON, 500)),
+    station(1204, 2100, latNorth(BASE_LAT, 1400), BASE_LON),
+  ];
+  assert.strictEqual(deriveMidStation(three).osmNodeId, 1203);
+});
+
+test('deriveMidStation returns null for an empty list', () => {
+  assert.strictEqual(deriveMidStation([]), null);
+});
+
 
