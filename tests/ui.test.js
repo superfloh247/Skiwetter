@@ -21,7 +21,8 @@ import {
   setTheme,
 } from '../js/ui/theme.js';
 import { PTR_THRESHOLD_PX, setupPullToRefresh } from '../js/ui/ptr.js';
-import { registerDictionaries } from '../js/i18n/i18n.js';
+import { DISMISS_KEY, initIosHint, isIosSafari, isStandalone } from '../js/ui/iosHint.js';
+import { registerDictionaries, t } from '../js/i18n/i18n.js';
 import de from '../js/i18n/de.js';
 import en from '../js/i18n/en.js';
 import { installGlobals, makeFakeDocument, makeFakeMatchMedia, makeFakeStorage } from './helpers.js';
@@ -478,6 +479,194 @@ test('indicator is accessible', async () => {
     assert.ok(en['ptr.pull'] && en['ptr.release'] && en['ptr.refreshing'] && en['ptr.done'] && en['ptr.failed']);
   } finally {
     setup.teardown();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Standalone detection and iOS install hint
+// ---------------------------------------------------------------------------
+
+/** Navigator-like object for the detection helpers. */
+function iosNav(userAgent, standalone = false) {
+  return { userAgent, standalone, maxTouchPoints: standalone ? 1 : 0 };
+}
+
+const IPHONE_SAFARI_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 ' +
+  '(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+const DESKTOP_CHROME_UA =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 ' +
+  '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+const IOS_CHROME_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/537.36 ' +
+  '(KHTML, like Gecko) CriOS/120.0.60 Mobile/15E148 Safari/604.1';
+const IOS_FIREFOX_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 ' +
+  '(KHTML, like Gecko) Firefox/120.0 Mobile/15E148 Safari/604.1';
+
+/**
+ * Render the hint with globals installed (the banner is built through the
+ * global `document`). Returns the host, the banner, the storage fake and a
+ * `teardown()`.
+ */
+function hintSetup({ standalone = false, initial = {}, nav = iosNav(IPHONE_SAFARI_UA) } = {}) {
+  const document = makeFakeDocument();
+  const restore = installGlobals({ document, window: {} });
+  const storage = makeFakeStorage(initial);
+  const matchMedia = makeFakeMatchMedia({ '(display-mode: standalone)': standalone });
+  const host = document.createElement('div');
+  const shown = initIosHint(host, { storage, navigator: nav, matchMedia, document });
+  return {
+    document,
+    storage,
+    matchMedia,
+    host,
+    banner: host.children[0] || null,
+    shown,
+    teardown: restore,
+  };
+}
+
+test('isIosSafari detects iOS Safari only', () => {
+  assert.strictEqual(isIosSafari(iosNav(IPHONE_SAFARI_UA)), true);
+  assert.strictEqual(isIosSafari(iosNav(DESKTOP_CHROME_UA)), false, 'desktop Chrome is not iOS Safari');
+  assert.strictEqual(isIosSafari(iosNav(IOS_CHROME_UA)), false, 'CriOS is excluded');
+  assert.strictEqual(isIosSafari(iosNav(IOS_FIREFOX_UA)), false, 'iOS Firefox is excluded');
+  assert.strictEqual(isIosSafari(iosNav('')), false, 'an empty user agent is not iOS Safari');
+  assert.strictEqual(isIosSafari(undefined), false, 'a missing navigator is not iOS Safari');
+});
+
+test('isStandalone detects navigator.standalone', () => {
+  assert.strictEqual(isStandalone(iosNav(IPHONE_SAFARI_UA, true)), true);
+  assert.strictEqual(isStandalone(iosNav(IPHONE_SAFARI_UA, false), () => ({ matches: false })), false);
+  assert.strictEqual(isStandalone(undefined, undefined), false, 'no signals means not standalone');
+});
+
+test('isStandalone detects the display-mode media query', () => {
+  const nav = iosNav(IPHONE_SAFARI_UA, false);
+  assert.strictEqual(isStandalone(nav, makeFakeMatchMedia({ '(display-mode: standalone)': true })), true);
+  assert.strictEqual(isStandalone(nav, makeFakeMatchMedia({ '(display-mode: standalone)': false })), false);
+
+  // The same query is read through the installed window when no matcher is injected.
+  const restore = installGlobals({ window: { matchMedia: makeFakeMatchMedia({ '(display-mode: standalone)': true }) } });
+  try {
+    assert.strictEqual(isStandalone(nav), true);
+  } finally {
+    restore();
+  }
+});
+
+test('isStandalone returns false when matchMedia throws', () => {
+  const throwing = () => { throw new Error('matchMedia unsupported'); };
+  assert.strictEqual(isStandalone(iosNav(IPHONE_SAFARI_UA), throwing), false);
+});
+
+test('iOS hint is shown for non-standalone iOS Safari', () => {
+  const setup = hintSetup();
+  try {
+    assert.strictEqual(setup.shown, true);
+    assert.strictEqual(setup.host.children.length, 1);
+    assert.ok(setup.banner.classList.contains('ios-hint'), 'the banner carries its class');
+    assert.strictEqual(setup.banner.hidden, false);
+    assert.ok(setup.banner.querySelector('.ios-hint-dismiss'), 'a dismiss button is rendered');
+  } finally {
+    setup.teardown();
+  }
+});
+
+test('iOS hint is not shown when standalone', () => {
+  const setup = hintSetup({ standalone: true });
+  try {
+    assert.strictEqual(setup.shown, false);
+    assert.strictEqual(setup.host.children.length, 0);
+  } finally {
+    setup.teardown();
+  }
+});
+
+test('iOS hint is not shown on non-iOS browsers', () => {
+  for (const ua of [DESKTOP_CHROME_UA, IOS_CHROME_UA, IOS_FIREFOX_UA, '']) {
+    const setup = hintSetup({ nav: iosNav(ua) });
+    try {
+      assert.strictEqual(setup.shown, false, `no hint for ${ua || 'empty user agent'}`);
+      assert.strictEqual(setup.host.children.length, 0);
+    } finally {
+      setup.teardown();
+    }
+  }
+});
+
+test('dismissal is persisted and the hint never reappears', () => {
+  const setup = hintSetup();
+  try {
+    const dismiss = setup.banner.querySelector('.ios-hint-dismiss');
+    assert.strictEqual(dismiss.getAttribute('aria-label'), t('ios.hintDismiss'));
+    dismiss.dispatchEvent({ type: 'click' });
+
+    assert.strictEqual(setup.banner.hidden, true, 'the banner hides immediately');
+    assert.strictEqual(setup.storage.getItem(DISMISS_KEY), '1', 'dismissal is stored');
+
+    const again = initIosHint(setup.document.createElement('div'), {
+      storage: setup.storage,
+      navigator: iosNav(IPHONE_SAFARI_UA),
+      matchMedia: setup.matchMedia,
+      document: setup.document,
+    });
+    assert.strictEqual(again, false, 'a dismissed hint is never rendered again');
+  } finally {
+    setup.teardown();
+  }
+});
+
+test('dismissal survives a simulated restart', () => {
+  const first = hintSetup();
+  const storage = first.storage;
+  first.banner.querySelector('.ios-hint-dismiss').dispatchEvent({ type: 'click' });
+  first.teardown();
+
+  const restart = hintSetup({ storage: undefined, initial: storage.dump() });
+  try {
+    assert.strictEqual(restart.shown, false, 'the persisted flag suppresses the hint after reload');
+    assert.strictEqual(restart.host.children.length, 0);
+  } finally {
+    restart.teardown();
+  }
+});
+
+test('hint text comes from the dictionary with interpolation', () => {
+  const setup = hintSetup();
+  try {
+    const paragraph = setup.banner.children[0];
+    assert.strictEqual(paragraph.tagName, 'P');
+    assert.strictEqual(paragraph.textContent, t('ios.hint', { share: t('ios.hintShare') }));
+    assert.ok(paragraph.textContent.includes(t('ios.hintShare')), 'the placeholder is substituted');
+    assert.strictEqual(setup.banner.children[1].textContent, t('ios.hintDismiss'));
+
+    // The other dictionary provides the same keys, so switching language cannot invent text.
+    assert.ok(en['ios.hint'] && en['ios.hintShare'] && en['ios.hintDismiss']);
+    assert.ok(en['ios.hint'].includes('{share}'), 'the English string interpolates too');
+  } finally {
+    setup.teardown();
+  }
+});
+
+test('no container means no hint', () => {
+  const document = makeFakeDocument();
+  const restore = installGlobals({ document, window: {} });
+  try {
+    assert.strictEqual(
+      initIosHint(null, {
+        storage: makeFakeStorage(),
+        navigator: iosNav(IPHONE_SAFARI_UA),
+        matchMedia: makeFakeMatchMedia({ '(display-mode: standalone)': false }),
+        document,
+      }),
+      false,
+      'a document without <main> or #app yields no banner'
+    );
+    assert.strictEqual(document.body.children.length, 0);
+  } finally {
+    restore();
   }
 });
 
