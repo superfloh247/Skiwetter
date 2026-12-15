@@ -11,8 +11,8 @@ under the Pages subpath `/Skiwetter/`.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(35.1–35.4 completed; 35.5 running the full pipeline locally
-  and reconciling the README)_
+- **Current Status:** [X] Completed _(35.1–35.5 all completed: asset checker, CI workflow, Pages deploy job,
+  manual live-tests workflow, and a README that matches the real scripts and workflows)_
 - **Target File:** `.github/workflows/ci.yml` (subtasks 35.2/35.4 add further workflow files)
 - **Prerequisites:** PLAN-31, PLAN-32, PLAN-33 (test suites must exist), PLAN-34 (README
   documents the commands CI runs)

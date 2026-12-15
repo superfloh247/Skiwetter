@@ -196,11 +196,14 @@ nicht für die App. Für den Kartenpicker und die Ortung ist HTTPS bzw. `localho
 
 ## Tests
 
-Die App hat keine Laufzeit-Abhängigkeiten. `npm install` installiert deshalb nichts außer dem
-leeren Dependency-Set; `package.json` kennt nur das Skript `test`.
+Die App hat keine Laufzeit-Abhängigkeiten. `npm ci` installiert deshalb nichts außer dem
+leeren Dependency-Set; `package.json` kennt die beiden Skripte `test` und `check-assets`.
 
 ```bash
+npm ci                      # prüft das Lockfile, installiert keine Pakete
 npm test                    # node --test tests/*.test.js
+npm run check-assets        # jeder lokale Verweis aus index.html, Manifest und Service Worker
+                            # muss im Repository existieren
 SKI_LIVE_TESTS=1 npm test   # zusätzlich die echten API-Abfragen
 ```
 
@@ -236,6 +239,23 @@ App auf jedem anderen statischen Host ebenso — der Unterpfad muss nirgends ein
 Die leere Datei `.nojekyll` im Wurzelverzeichnis verhindert, dass GitHub Pages den Ordner
 mit Jekyll verarbeitet. Ohne sie fallen Dateien und Ordner mit unterstrichenen Namen weg, und
 die Auslieferung wäre unvollständig.
+
+Zwei Workflows unter `.github/workflows/` absichern und ausliefern:
+
+* **`ci.yml`** läuft bei jedem Push und Pull Request auf `main` und prüft in dieser Reihenfolge
+  `npm ci`, `npm test`, `node --check` über alle Module unter `js/` und `sw.js`,
+  `npm run check-assets` und `test -f .nojekyll`. Der Job `deploy` greift nur auf `main` und nur
+  nach einem grünen Build: er lädt das Wurzelverzeichnis mit
+  `actions/upload-pages-artifact@v3` hoch und veröffentlicht es mit
+  `actions/deploy-pages@v4` auf der Umgebung `github-pages`. Konfigurierte Zugangsdaten gibt es
+  nicht — der Deploy-Job verwendet den eingebauten `GITHUB_TOKEN` mit der Berechtigung
+  `pages: write`.
+* **`live-tests.yml`** läuft ausschließlich manuell über „Run workflow“ und setzt
+  `SKI_LIVE_TESTS=1 npm test`. Automatische Läufe bleiben damit vollständig mockiert.
+
+Damit der Deploy-Job veröffentlicht, muss der Repository-Inhalt in den Einstellungen unter
+**Pages** als Quelle **„GitHub Actions"** gewählt werden. Diese Einstellung liegt außerhalb der
+Workflows und ist einmalig von Hand zu setzen.
 
 Ausgeliefert wird der reine Repository-Inhalt: kein Build, kein `node_modules`. Die Ordner
 `tests/` und `docs/` sind auf Pages wirkungslos — sie werden nie geladen, weil kein Code sie
