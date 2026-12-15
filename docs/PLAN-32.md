@@ -11,8 +11,8 @@ covered by Task 31; subtasks here must not duplicate those assertions.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(subtask 32.1 in progress; `tests/core.test.js`
-  being created)_
+- **Current Status:** [/] In Progress _(subtasks 32.1–32.3 completed; `tests/core.test.js`
+  created with geo, station filtering and selection tests; 32.4–32.9 open)_
 - **Target File:** `tests/core.test.js` (single file for all subtasks)
 - **Prerequisites:** PLAN-14, PLAN-15, PLAN-16, PLAN-17, PLAN-18, PLAN-08, PLAN-09
   (all `[X] Completed`); PLAN-31.1 for the shared helpers
@@ -37,7 +37,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **32.1:** Geo clustering and candidate scoring unit tests -> `docs/PLAN-32.1.md` (target: `tests/core.test.js`; prereq: 31.1) — completed: 9 synthetic geo/scoring tests, all passing
 - [X] **32.2:** Station filtering and lift attachment unit tests -> `docs/PLAN-32.2.md` (target: `tests/core.test.js`; prereq: 31.1, 32.1) — completed: 7 tests, all passing
 - [X] **32.3:** Valley / summit / mid selection unit tests -> `docs/PLAN-32.3.md` (target: `tests/core.test.js`; prereq: 31.1, 32.2) — completed: 8 tests, all passing
-- [ ] **32.4:** Elevation resolution and gap reporting unit tests -> `docs/PLAN-32.4.md` (target: `tests/core.test.js`; prereq: 31.1, 32.2)
+- [X] **32.4:** Elevation resolution and gap reporting unit tests -> `docs/PLAN-32.4.md` (target: `tests/core.test.js`; prereq: 31.1, 32.2) — completed: 12 tests, all passing
 - [ ] **32.5:** Forecast aggregation and weather grouping unit tests -> `docs/PLAN-32.5.md` (target: `tests/core.test.js`; prereq: 31.1)
 - [ ] **32.6:** Snow source priority, staleness and unit conversion unit tests -> `docs/PLAN-32.6.md` (target: `tests/core.test.js`; prereq: 31.1, 32.5)
 - [ ] **32.7:** Favorites persistence and TTL cache unit tests -> `docs/PLAN-32.7.md` (target: `tests/core.test.js`; prereq: 31.1)

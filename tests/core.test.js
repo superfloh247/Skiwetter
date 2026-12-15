@@ -11,11 +11,14 @@ import { clusterComponents, scoreCandidate } from '../js/core/geo.js';
 import {
   attachStationsToLifts,
   deriveMidStation,
+  detectStations,
   filterRelevantStations,
   haversineM,
+  resolveElevations,
   selectMidStation,
   selectValleySummit,
 } from '../js/core/stations.js';
+import { makeFakeClock, makeFakeStorage } from './helpers.js';
 
 /** Reference latitude used for synthetic coordinates (alpine range). */
 const BASE_LAT = 47.1455;
@@ -518,5 +521,195 @@ test('deriveMidStation flags a generated mid station', () => {
 test('deriveMidStation returns null for an empty list', () => {
   assert.strictEqual(deriveMidStation([]), null);
 });
+
+// ---------------------------------------------------------------------------
+// resolveElevations / detectStations gaps
+// ---------------------------------------------------------------------------
+
+function elevationDeps(result) {
+  const calls = [];
+  return {
+    calls,
+    deps: {
+      fetchElevation: (lat, lon) => {
+        calls.push({ lat, lon });
+        if (result instanceof Error) throw result;
+        return result;
+      },
+      storage: makeFakeStorage(),
+      now: makeFakeClock(),
+    },
+  };
+}
+
+test('resolveElevations prefers the OSM ele tag', async () => {
+  const { calls, deps } = elevationDeps(1189);
+  const nodes = [node(1300, BASE_LAT, BASE_LON, { aerialway: 'station', ele: '1450' })];
+
+  const stations = await resolveElevations(nodes, new Set([1300]), deps);
+  assert.strictEqual(stations[0].elevation, 1450);
+  assert.strictEqual(stations[0].elevationSource, 'osm');
+  assert.strictEqual(calls.length, 0, 'the elevation source must not be consulted');
+});
+
+test('resolveElevations rounds fractional ele values', async () => {
+  const { deps } = elevationDeps(1189);
+  const nodes = [node(1301, BASE_LAT, BASE_LON, { aerialway: 'station', ele: '1450.6' })];
+
+  const stations = await resolveElevations(nodes, new Set(), deps);
+  assert.strictEqual(stations[0].elevation, 1451);
+  assert.strictEqual(stations[0].elevationSource, 'osm');
+});
+
+test('resolveElevations uses the injected elevation source', async () => {
+  const { calls, deps } = elevationDeps(1189.0);
+  const nodes = [node(1302, BASE_LAT, BASE_LON, { aerialway: 'station' })];
+
+  const stations = await resolveElevations(nodes, new Set([1302]), deps);
+  assert.strictEqual(stations[0].elevation, 1189);
+  assert.strictEqual(stations[0].elevationSource, 'open-meteo');
+  assert.deepStrictEqual(calls, [{ lat: BASE_LAT, lon: BASE_LON }]);
+});
+
+test('resolveElevations leaves elevation null when the source fails', async () => {
+  const { deps } = elevationDeps(new Error('elevation endpoint unavailable'));
+  const nodes = [node(1303, BASE_LAT, BASE_LON, { aerialway: 'station' })];
+
+  const stations = await resolveElevations(nodes, new Set([1303]), deps);
+  assert.strictEqual(stations.length, 1, 'a station without elevation is still returned');
+  assert.strictEqual(stations[0].elevation, null);
+  assert.strictEqual(stations[0].elevationSource, null);
+  assert.strictEqual(stations[0].isTerminal, true);
+});
+
+test('resolveElevations rejects non-finite elevation values', async () => {
+  for (const value of [NaN, undefined, null, 'abc']) {
+    const { deps } = elevationDeps(value);
+    const stations = await resolveElevations(
+      [node(1304, BASE_LAT, BASE_LON, { aerialway: 'station' })],
+      new Set(),
+      deps
+    );
+    assert.strictEqual(stations[0].elevation, null, `value ${String(value)} must not be used`);
+    assert.strictEqual(stations[0].elevationSource, null);
+  }
+});
+
+test('resolveElevations marks terminals from the way endpoint set', async () => {
+  const { deps } = elevationDeps(1200);
+  const nodes = [
+    node(1305, BASE_LAT, BASE_LON, { aerialway: 'station' }),
+    node(1306, latNorth(BASE_LAT, 800), BASE_LON, { aerialway: 'station' }),
+    node(1307, latNorth(BASE_LAT, 1600), BASE_LON, { aerialway: 'station' }),
+  ];
+
+  const stations = await resolveElevations(nodes, new Set([1305, 1307]), deps);
+  assert.deepStrictEqual(
+    stations.map((s) => [s.osmNodeId, s.isTerminal]),
+    [[1305, true], [1306, false], [1307, true]]
+  );
+});
+
+test('resolveElevations keeps name null for unnamed nodes', async () => {
+  const { deps } = elevationDeps(1200);
+  const stations = await resolveElevations(
+    [node(1308, BASE_LAT, BASE_LON, { aerialway: 'station' })],
+    new Set(),
+    deps
+  );
+  assert.strictEqual(stations[0].name, null);
+  assert.strictEqual(stations[0].nameGenerated, false);
+  assert.strictEqual(stations[0].id, 'osm-1308');
+  assert.strictEqual(stations[0].manuallyAdjusted, false);
+  assert.strictEqual(stations[0].stationType, null);
+
+  const named = await resolveElevations(
+    [node(1309, BASE_LAT, BASE_LON, { aerialway: 'station', name: 'Bergstation', 'aerialway:station': 'top' })],
+    new Set(),
+    deps
+  );
+  assert.strictEqual(named[0].name, 'Bergstation');
+  assert.strictEqual(named[0].stationType, 'top');
+});
+
+test('detectStations reports missing-elevation with the offending node ids', async () => {
+  const { deps } = elevationDeps(new Error('elevation endpoint unavailable'));
+  const elements = [
+    node(1400, BASE_LAT, BASE_LON, { aerialway: 'station', ele: '1180' }),
+    node(1401, BASE_LAT, lonEast(BASE_LAT, BASE_LON, 700), { aerialway: 'station' }),
+  ];
+
+  const result = await detectStations({ elements, lat: BASE_LAT, lon: BASE_LON }, deps);
+  const gap = result.gaps.find((g) => g.code === 'missing-elevation');
+  assert.ok(gap, 'missing-elevation gap must be reported');
+  assert.strictEqual(gap.stationCount, 1);
+  assert.deepStrictEqual(gap.osmNodeIds, [1401]);
+  assert.ok(result.stations.every((s) => s.elevation !== null));
+});
+
+test('detectStations reports a station shared by two lift ways only once', async () => {
+  const { deps } = elevationDeps(1200);
+  const shared = node(1500, BASE_LAT, BASE_LON, { aerialway: 'station', ele: '1100' });
+  const elements = [
+    shared,
+    node(1501, latNorth(BASE_LAT, 600), BASE_LON, { aerialway: 'station', ele: '1500' }),
+    node(1502, latNorth(BASE_LAT, 600), lonEast(BASE_LAT, BASE_LON, 900), { aerialway: 'station', ele: '1400' }),
+    way(1510, [1500, 1501], { aerialway: 'gondola' }),
+    way(1511, [1500, 1502], { aerialway: 'chair_lift' }),
+  ];
+
+  const result = await detectStations({ elements, lat: BASE_LAT, lon: BASE_LON }, deps);
+  const ids = result.stations.map((s) => s.osmNodeId);
+  assert.strictEqual(ids.filter((id) => id === 1500).length, 1, 'shared node appears once');
+  assert.strictEqual(new Set(ids).size, ids.length, 'no duplicate station entries');
+});
+
+test('detectStations reports incomplete-stations when fewer than three stations are available', async () => {
+  const { deps } = elevationDeps(new Error('elevation endpoint unavailable'));
+  const elements = [
+    node(1600, BASE_LAT, BASE_LON, { aerialway: 'station' }),
+    node(1601, BASE_LAT, lonEast(BASE_LAT, BASE_LON, 500), { aerialway: 'station' }),
+  ];
+
+  const result = await detectStations({ elements, lat: BASE_LAT, lon: BASE_LON }, deps);
+  assert.strictEqual(result.stations.length, 0, 'no elevation means no selectable station');
+  const gap = result.gaps.find((g) => g.code === 'incomplete-stations');
+  assert.ok(gap, 'incomplete-stations gap must be reported');
+  assert.strictEqual(gap.found, result.stations.length);
+  assert.strictEqual(result.derivedMid, false);
+});
+
+test('detectStations flags a derived mid station when no intermediate station is mapped', async () => {
+  const { deps } = elevationDeps(1200);
+  const elements = [
+    node(1610, BASE_LAT, BASE_LON, { aerialway: 'station', ele: '1000' }),
+    node(1611, latNorth(BASE_LAT, 1200), BASE_LON, { aerialway: 'station', ele: '1800' }),
+    way(1620, [1610, 1611], { aerialway: 'gondola' }),
+  ];
+
+  const result = await detectStations({ elements, lat: BASE_LAT, lon: BASE_LON }, deps);
+  assert.strictEqual(result.derivedMid, true);
+  assert.strictEqual(result.stations.length, 3);
+  assert.strictEqual(result.gaps.find((g) => g.code === 'incomplete-stations'), undefined);
+  const mid = result.stations.find((s) => s.derivedMid);
+  assert.ok(mid);
+  assert.strictEqual(mid.name, null);
+  assert.strictEqual(mid.nameGenerated, true);
+});
+
+test('detectStations returns the no-stations gap for irrelevant elements', async () => {
+  const { deps } = elevationDeps(1200);
+  const elements = [
+    node(1700, BASE_LAT, BASE_LON, { aerialway: 'zip_line' }),
+    node(1701, BASE_LAT, BASE_LON, { aerialway: 'shop' }),
+    way(1702, [1700, 1701], { aerialway: 'zip_line' }),
+  ];
+
+  const result = await detectStations({ elements, lat: BASE_LAT, lon: BASE_LON }, deps);
+  assert.strictEqual(result.gaps[0].code, 'no-stations');
+  assert.strictEqual(result.stations.length, 0);
+  assert.strictEqual(result.derivedMid, false);
+});
+
 
 
