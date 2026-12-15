@@ -10,7 +10,7 @@ sections must be written in the registry order to produce a coherent document.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(34.1 creating `README.md` with the title, overview and Funktionen sections; 34.2–34.9 open)_
+- **Current Status:** [/] In Progress _(34.1 completed; 34.2 appending Technologie und Architektur to `README.md`; 34.3–34.9 open)_
 - **Target File:** `README.md` (single file for all subtasks)
 - **Prerequisites:** PLAN-31, PLAN-32, PLAN-33 (test suites must exist so the README can
   describe the real test commands), PLAN-07 (config), PLAN-30 (footer/attribution)

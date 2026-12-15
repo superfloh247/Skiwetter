@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress _(appending `## Technologie` and `## Architektur` to `README.md`)_
 - **Target File:** `README.md` (append after `## Funktionen`)
 - **Prerequisites:** PLAN-34.1
 
@@ -62,8 +62,8 @@ Global invariants: German prose; the tree must match `ls` output exactly.
 
 ## 5. Local Verification & Acceptance Criteria
 
-- [ ] **Automated Test Run:** `npm test` (documentation-only change; suite stays green)
-- [ ] **Behavioral Assertion:** every path in the README tree exists (`ls` comparison);
+- [x] **Automated Test Run:** `npm test` (documentation-only change; suite stays green)
+- [x] **Behavioral Assertion:** every path in the README tree exists (`ls` comparison);
   `grep -c "PLAN-" README.md` prints `0`.
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
