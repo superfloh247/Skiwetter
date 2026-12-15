@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress _(appending `## Lizenzen und Quellenangaben` and `## Bekannte Einschränkungen` to `README.md`)_
 - **Target File:** `README.md` (append after `## Themes`)
 - **Prerequisites:** PLAN-34.7
 

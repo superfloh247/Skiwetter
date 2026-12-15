@@ -39,7 +39,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **34.5:** Lokale Entwicklung und Tests section -> `docs/PLAN-34.5.md` (target: `README.md`; prereq: 34.1) — completed: static-server instructions and the real test commands, including the SKI_LIVE_TESTS opt-in
 - [X] **34.6:** GitHub Pages Deployment section -> `docs/PLAN-34.6.md` (target: `README.md`; prereq: 34.5) — completed: Deployment auf GitHub Pages section covering the Pages subpath, .nojekyll, plain repo content and the service-worker caching strategy
 - [X] **34.7:** PWA-Installation, Sprachen und Themes section -> `docs/PLAN-34.7.md` (target: `README.md`; prereq: 34.1, 34.6) — completed: PWA install paths for Android/iOS, languages and theme modes as implemented, plus pull-to-refresh
-- [ ] **34.8:** Lizenzen, Quellenangaben (Ko-fi) and Bekannte Einschränkungen -> `docs/PLAN-34.8.md` (target: `README.md`; prereq: 34.7)
+- [/] **34.8:** Lizenzen, Quellenangaben (Ko-fi) and Bekannte Einschränkungen -> `docs/PLAN-34.8.md` (target: `README.md`; prereq: 34.7)
 - [ ] **34.9:** README verification (German-only, factual accuracy, no plan references) -> `docs/PLAN-34.9.md` (target: `README.md`; prereq: 34.1–34.8)
 
 ## 2. Execution Results
