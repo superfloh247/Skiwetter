@@ -289,3 +289,46 @@ Paint**, damit beim Start kein falsches Theme kurz aufblinkt.
 Zum Aktualisieren genügt auf Touch-Geräten Pull-to-refresh: Ziehen am Listenanfang
 (`scrollTop` = 0) löst über die Schwelle von 80 px eine vollständige Aktualisierung aus. Unter
 `prefers-reduced-motion: reduce` werden die Zug-Animationen reduziert.
+
+## Lizenzen und Quellenangaben
+
+Die App nennt ihre Quellen in derselben Reihenfolge wie die About-Sektion:
+
+- **Karten- und Gebietsdaten:** © OpenStreetMap-Mitwirkende, ODbL
+- **Reverse-Geocoding:** Nominatim, © OpenStreetMap-Mitwirkende, ODbL
+- **Gebietsumfragen:** Overpass API, ODbL-Daten aus OpenStreetMap
+- **Wettervorhersage und modellierte Schneehöhen:** Open-Meteo.com, CC BY 4.0
+- **Schneeanalyse und Messstationen:** GeoSphere Austria, CC BY 4.0
+- **Kartenkacheln:** © OpenStreetMap-Mitwirkende
+- **Karte:** Leaflet 1.9.4, BSD-2-Clause; der vollständige Lizenztext liegt im
+  Repository unter `vendor/leaflet/LICENSE`
+- **Schrift:** Inter, SIL Open Font License 1.1; der Lizenztext liegt unter `fonts/OFL.txt`
+
+Diese Hinweise zeigt die App im Footer und in der verlinkten About-Sektion, in beiden
+Sprachen. Der Link „Unterstütze mich auf Ko-fi“ führt zu `https://ko-fi.com/florian500`,
+übernommen aus Segelwetter. Die Bedingungen der Open-Meteo-Free-Tier erlauben für
+nicht-kommerzielle Apps ausdrücklich Trinkgeld- bzw. Spenden-Einnahmen, etwa über Ko-fi.
+
+## Bekannte Einschränkungen
+
+Diese Punkte sind dokumentiertes Plattform- bzw. Anbieterverhalten, keine Fehler der App:
+
+- Die Datenvollständigkeit von OpenStreetMap schwankt. In dünn erfassten Gebieten zeigt die
+  App gekennzeichnete Lücken statt erfundener Daten.
+- Die Haupt-Instanz von Overpass ist zeitweise überlastet (HTTP 502). Backoff, mehrere
+  Spiegel-Instanzen und gecachte Gebietsdaten federn das ab; im ungünstigsten Fall wird ein
+  Favorit mit gecachten oder unvollständigen Daten angelegt.
+- SYNOP deckt nur die kuratierte Liste österreichischer Messstationen ab. Stationen außerhalb
+  Österreichs wären eine Erweiterung der Liste.
+- Die Nullgradgrenze ist keine Schneelinie; die Oberfläche kennzeichnet sie entsprechend.
+- Modellierte Schneehöhen (SNOWGRID, Open-Meteo) sind Schätzungen und können von der
+  tatsächlichen Lage abweichen.
+- Auf iOS sind Safari und die installierte App getrennte Speicherumgebungen; WebKit kann
+  Skript-Speicher nach etwa einer Woche Nicht-Benutzung verwerfen, wodurch Favoriten verloren
+  gehen können.
+- iOS kennt kein `beforeinstallprompt` und in der Standalone-Ansicht kein natives
+  Pull-to-refresh; beides ist in der App selbst umgesetzt.
+- GitHub Pages kann HTML-Dateien lange cachen. Dagegen wirkt die versionierte
+  Service-Worker-Cache mit Neulade-Hinweis.
+- Vorübergehende Anbieterfehler (zum Beispiel HTTP 503 bei Open-Meteo) werden wiederholt und
+  fallen auf gecachte Daten zurück.
