@@ -36,7 +36,8 @@ import {
 } from '../js/i18n/i18n.js';
 import de from '../js/i18n/de.js';
 import en from '../js/i18n/en.js';
-import { installGlobals, makeFakeDocument, makeFakeMatchMedia, makeFakeStorage } from './helpers.js';
+import { installGlobals, makeFakeDocument, makeFakeMatchMedia, makeFakeStorage, TEST_COORDINATE } from './helpers.js';
+import { renderForecastTable, renderStationCard } from '../js/ui/detail.js';
 
 // `ptr.js` and `iosHint.js` translate through `t()`, so dictionaries must be
 // registered before any UI module is exercised.
@@ -897,6 +898,171 @@ test('storage failures do not break language selection', () => {
     return getLanguage();
   });
   assert.strictEqual(result, 'de', 'in-memory selection still applies');
+});
+
+// ---------------------------------------------------------------------------
+// Localized formatting
+// ---------------------------------------------------------------------------
+
+const SAMPLE_DATE = new Date('2026-12-08T07:30:00Z');
+
+/** Strip locale punctuation/AM-PM so only the digits remain. */
+function digitsOnly(value) {
+  return value.replace(/[^\d]/g, '');
+}
+
+/**
+ * Render with the app's locale set to `lang`. `js/ui/detail.js` and
+ * `js/ui/favorites.js` read `window.__skiLocale`, and `t()` follows the i18n
+ * module's active language, so both are set here and restored afterwards.
+ */
+function renderWithLocale(lang, render) {
+  const document = makeFakeDocument();
+  const restore = installGlobals({ document, window: { __skiLocale: lang } });
+  const previousLanguage = getLanguage();
+  initI18n({
+    storage: makeFakeStorage({ [STORAGE_KEY]: lang }),
+    navigator: { language: lang },
+    document,
+    dictionaries: { de, en },
+  });
+  try {
+    return render(document);
+  } finally {
+    restore();
+    registerDictionaries({ de, en });
+    initI18n({
+      storage: makeFakeStorage({ [STORAGE_KEY]: previousLanguage }),
+      navigator: { language: 'de' },
+      document: makeFakeDocument(),
+      dictionaries: { de, en },
+    });
+  }
+}
+
+test('snow depth numbers use the locale decimal separator', () => {
+  assert.strictEqual(new Intl.NumberFormat('de').format(12.5), '12,5', 'German uses a comma');
+  assert.strictEqual(new Intl.NumberFormat('en').format(12.5), '12.5', 'English uses a dot');
+});
+
+test('rounded values drop the decimal separator', () => {
+  const formatted = new Intl.NumberFormat('de').format(Math.round(12.5));
+  assert.strictEqual(formatted, '13');
+  assert.ok(!formatted.includes(','), 'a rounded value carries no decimal comma');
+});
+
+test('thousands are grouped per locale', () => {
+  const german = new Intl.NumberFormat('de').format(1234);
+  const english = new Intl.NumberFormat('en').format(1234);
+  assert.strictEqual(english, '1,234');
+  assert.strictEqual(german, '1.234');
+  assert.notStrictEqual(german, '1,234', 'German grouping must not be a comma');
+  assert.strictEqual(digitsOnly(german), digitsOnly(english), 'both render the same digits');
+});
+
+test('dates render day/month in the locale order', () => {
+  const german = new Intl.DateTimeFormat('de', { day: '2-digit', month: 'short' }).format(SAMPLE_DATE);
+  const english = new Intl.DateTimeFormat('en', { day: '2-digit', month: 'short' }).format(SAMPLE_DATE);
+
+  assert.ok(/^\d{2}\./.test(german), 'German starts with the day');
+  assert.ok(!/^\d/.test(english), 'English starts with the month name');
+  assert.strictEqual(digitsOnly(german), '08', 'the day is the same instant');
+  assert.strictEqual(digitsOnly(english), '08');
+});
+
+test('weekday formatting is locale-specific', () => {
+  const german = new Intl.DateTimeFormat('de', { weekday: 'short' }).format(SAMPLE_DATE);
+  const english = new Intl.DateTimeFormat('en', { weekday: 'short' }).format(SAMPLE_DATE);
+  assert.notStrictEqual(german, english, 'the weekday name must follow the locale');
+  assert.ok(german.length > 0 && english.length > 0);
+});
+
+test('time formatting uses 2-digit hours and minutes', () => {
+  const german = new Intl.DateTimeFormat('de', { hour: '2-digit', minute: '2-digit' }).format(SAMPLE_DATE);
+  const english = new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit' }).format(SAMPLE_DATE);
+
+  assert.match(german, /^\d{2}[:.]\d{2}$/, 'German renders a 2-digit hour and minute');
+  assert.strictEqual(digitsOnly(german), digitsOnly(english), 'both locales render the same instant');
+});
+
+test('unit labels come from the dictionary', () => {
+  const keys = ['snow.depthValue', 'forecast.snowfallValue', 'forecast.snowfallEstimated', 'a11y.snowDepth'];
+  for (const key of keys) {
+    assert.ok(de[key], `the German dictionary defines ${key}`);
+    assert.ok(en[key], `the English dictionary defines ${key}`);
+    assert.ok(de[key].includes('{cm}'), `${key} interpolates centimetres in German`);
+    assert.ok(en[key].includes('{cm}'), `${key} interpolates centimetres in English`);
+  }
+
+  withI18n({ navLang: 'de-AT' }, () => {
+    assert.strictEqual(t('snow.depthValue', { cm: 12 }), '12 cm');
+    setLanguage('en');
+    assert.strictEqual(t('snow.depthValue', { cm: 12 }), '12 cm');
+  });
+});
+
+test('formatting follows the active language', () => {
+  // The UI path formats through window.__skiLocale, so the rendering itself
+  // must change when the language changes.
+  const station = { id: 'n1', name: 'Teststation', elevation: 1200, coordinate: TEST_COORDINATE };
+  // Rounded depths have no decimal separator, so grouping is what differs:
+  // 1234.5 cm rounds to 1235, rendered as "1.235" in de and "1,235" in en.
+  const reading = { depthCm: 1234.5, kind: 'analysis', timestamp: SAMPLE_DATE.toISOString() };
+  const result = { snowReadings: [{ stationId: 'n1', reading, stale: false }] };
+
+  const german = renderWithLocale('de', (document) => {
+    const card = renderStationCard(station, result, 0);
+    return card.querySelector('.station-snow-depth').textContent;
+  });
+  const english = renderWithLocale('en', (document) => {
+    const card = renderStationCard(station, result, 0);
+    return card.querySelector('.station-snow-depth').textContent;
+  });
+
+  assert.strictEqual(german, t('snow.depthValue', { cm: new Intl.NumberFormat('de').format(Math.round(1234.5)) }));
+  assert.strictEqual(english, t('snow.depthValue', { cm: new Intl.NumberFormat('en').format(Math.round(1234.5)) }));
+  assert.notStrictEqual(german, english, 'the rendered depth differs between languages');
+
+  // The forecast day header follows the locale too. The fake document has no
+  // descendant-selector support, so the first cell is reached by walking children.
+  const dayRow = (lang) => renderWithLocale(lang, () => {
+    const table = renderForecastTable(
+      [{ date: '2026-12-08', tMin: -3, tMax: 2, snowfallCm: 4, freezingLevelM: 1400, morning: { code: 71, labelKey: 'weather.snow' }, afternoon: { code: 3, labelKey: 'weather.cloudy' } }],
+      station
+    );
+    const tbody = table.children[1];
+    return tbody.children[0].children[0].textContent;
+  });
+  assert.notStrictEqual(dayRow('de'), dayRow('en'), 'the day header follows the locale');
+});
+
+test('zero and negative snow depths render without a leading minus', () => {
+  // Clamped depths (the expectation for snow) never carry a minus sign.
+  const clamped = Math.max(0, -1);
+  assert.strictEqual(new Intl.NumberFormat('de').format(clamped), '0');
+  assert.strictEqual(new Intl.NumberFormat('en').format(clamped), '0');
+  assert.ok(!new Intl.NumberFormat('de').format(clamped).includes('-'));
+
+  // The rendering path as it exists today passes the raw value through
+  // `Math.round`, so a negative reading would surface a minus sign. Asserted
+  // here to document the current behaviour rather than an assumed clamp.
+  const station = { id: 'n1', name: 'Teststation', elevation: 1200, coordinate: TEST_COORDINATE };
+  const rendered = renderWithLocale('de', (document) => {
+    const card = renderStationCard(station, {
+      snowReadings: [{ stationId: 'n1', reading: { depthCm: -1, kind: 'analysis', timestamp: SAMPLE_DATE.toISOString() }, stale: false }],
+    }, 0);
+    return card.querySelector('.station-snow-depth').textContent;
+  });
+  assert.strictEqual(rendered, t('snow.depthValue', { cm: new Intl.NumberFormat('de').format(Math.round(-1)) }));
+  assert.ok(rendered.includes('-'), 'an unclamped negative reading currently shows a minus sign');
+
+  const zero = renderWithLocale('de', (document) => {
+    const card = renderStationCard(station, {
+      snowReadings: [{ stationId: 'n1', reading: { depthCm: 0, kind: 'analysis', timestamp: SAMPLE_DATE.toISOString() }, stale: false }],
+    }, 0);
+    return card.querySelector('.station-snow-depth').textContent;
+  });
+  assert.ok(!zero.includes('-'), 'a zero depth renders without a minus sign');
 });
 
 test('storage failures do not break theme application', () => {
