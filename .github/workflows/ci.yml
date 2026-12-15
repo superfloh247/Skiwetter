@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Read-only: this workflow never writes to the repository and needs no credentials.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install (the app has no runtime dependencies)
+        run: npm ci
+
+      - name: Unit and integration tests (mocked fixtures only)
+        run: npm test
+
+      - name: Syntax check every app module
+        run: |
+          for file in $(find js -name '*.js') sw.js; do
+            node --check "$file"
+          done
+
+      - name: Verify every referenced asset exists
+        run: npm run check-assets
+
+      - name: Verify Pages is not Jekyll-processed
+        run: test -f .nojekyll
