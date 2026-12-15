@@ -28,11 +28,23 @@ import {
   windowIcon,
 } from '../js/core/forecast.js';
 import { fetchStationSnow, isFresh, SOURCE_LABELS } from '../js/core/snow.js';
-import { CACHE_PREFIX } from '../js/core/cache.js';
+import { CACHE_PREFIX, cacheGet, cacheGetStale, cacheSet } from '../js/core/cache.js';
+import {
+  loadFavorites,
+  removeFavorite,
+  renameFavorite,
+  reorderFavorites,
+  requestPersistentStorage,
+  saveFavorite,
+  SCHEMA_VERSION,
+  STORAGE_KEY,
+  updateFavoriteCoordinate,
+  updateStationCoords,
+} from '../js/core/store.js';
 import { CONFIG } from '../js/config.js';
 import de from '../js/i18n/de.js';
 import en from '../js/i18n/en.js';
-import { makeFakeClock, makeFakeStorage } from './helpers.js';
+import { installGlobals, makeFakeClock, makeFakeStorage } from './helpers.js';
 
 /** Reference latitude used for synthetic coordinates (alpine range). */
 const BASE_LAT = 47.1455;
@@ -1260,3 +1272,281 @@ test('deps.now accepts both a clock function and a fixed timestamp', async () =>
 
 
 
+
+// ---------------------------------------------------------------------------
+// Favorites persistence and TTL cache
+// ---------------------------------------------------------------------------
+
+/** Synthetic favorite with the shape the store persists. */
+function favorite(id, overrides = {}) {
+  return {
+    id,
+    name: `Resort ${id}`,
+    coordinate: { lat: BASE_LAT, lon: BASE_LON },
+    stations: [
+      { id: `${id}-valley`, name: 'Valley', elevation: 1000, coordinate: { lat: BASE_LAT, lon: BASE_LON } },
+      { id: `${id}-summit`, name: 'Summit', elevation: 2000, coordinate: { lat: BASE_LAT, lon: BASE_LON } },
+    ],
+    ...overrides,
+  };
+}
+
+/** Storage fake whose `setItem` throws for the first `failures` writes. */
+function quotaStorage(failures, initial = {}) {
+  const storage = makeFakeStorage(initial);
+  let remaining = failures;
+  const original = storage.setItem.bind(storage);
+  storage.setItem = (key, value) => {
+    if (remaining > 0) {
+      remaining -= 1;
+      throw new Error('QuotaExceededError');
+    }
+    return original(key, value);
+  };
+  return storage;
+}
+
+test('favorites round-trip through the injected storage', () => {
+  const storage = makeFakeStorage();
+  const deps = { storage };
+  saveFavorite(favorite('a'), deps);
+  saveFavorite(favorite('b'), deps);
+
+  const loaded = loadFavorites(deps);
+  assert.deepStrictEqual(loaded.map((f) => f.id), ['a', 'b']);
+
+  const raw = JSON.parse(storage.getItem(STORAGE_KEY));
+  assert.strictEqual(raw.v, SCHEMA_VERSION);
+  assert.ok(Array.isArray(raw.favorites));
+  assert.strictEqual(raw.favorites.length, 2);
+});
+
+test('favorites persist across simulated restarts', () => {
+  const storage = makeFakeStorage();
+  saveFavorite(favorite('a'), { storage });
+  saveFavorite(favorite('b'), { storage });
+
+  // A "restart" is a fresh load against the same storage object.
+  const afterRestart = loadFavorites({ storage });
+  assert.strictEqual(afterRestart.length, 2);
+  assert.strictEqual(afterRestart[0].name, 'Resort a');
+  assert.strictEqual(afterRestart[1].stations.length, 2);
+});
+
+test('corrupt stored data resets to an empty list', () => {
+  const brokenJson = makeFakeStorage({ [STORAGE_KEY]: 'not json' });
+  assert.deepStrictEqual(loadFavorites({ storage: brokenJson }), []);
+  assert.strictEqual(brokenJson.getItem(STORAGE_KEY), null);
+
+  const wrongVersion = makeFakeStorage({
+    [STORAGE_KEY]: JSON.stringify({ v: 99, favorites: [favorite('a')] }),
+  });
+  assert.deepStrictEqual(loadFavorites({ storage: wrongVersion }), []);
+  assert.strictEqual(wrongVersion.getItem(STORAGE_KEY), null);
+});
+
+test('saveFavorite updates an existing favorite by id', () => {
+  const storage = makeFakeStorage();
+  const deps = { storage };
+  saveFavorite(favorite('a', { name: 'first name' }), deps);
+  const saved = saveFavorite(favorite('a', { name: 'newer name' }), deps);
+
+  assert.strictEqual(saved.length, 1);
+  assert.strictEqual(saved[0].name, 'newer name');
+  assert.strictEqual(loadFavorites(deps)[0].name, 'newer name');
+});
+
+test('saveFavorite ignores favorites without an id', () => {
+  const storage = makeFakeStorage();
+  const deps = { storage };
+  saveFavorite(favorite('a'), deps);
+
+  const unchanged = saveFavorite({ name: 'no id' }, deps);
+  assert.deepStrictEqual(unchanged.map((f) => f.id), ['a']);
+  assert.strictEqual(loadFavorites(deps).length, 1);
+});
+
+test('removeFavorite deletes only the given id', () => {
+  const storage = makeFakeStorage();
+  const deps = { storage };
+  saveFavorite(favorite('a'), deps);
+  saveFavorite(favorite('b'), deps);
+  saveFavorite(favorite('c'), deps);
+
+  const remaining = removeFavorite('b', deps);
+  assert.deepStrictEqual(remaining.map((f) => f.id), ['a', 'c']);
+  assert.deepStrictEqual(loadFavorites(deps).map((f) => f.id), ['a', 'c']);
+});
+
+test('reorderFavorites applies the given order and keeps unlisted favorites', () => {
+  const storage = makeFakeStorage();
+  const deps = { storage };
+  saveFavorite(favorite('a'), deps);
+  saveFavorite(favorite('b'), deps);
+  saveFavorite(favorite('c'), deps);
+
+  const reordered = reorderFavorites(['b', 'a'], deps);
+  assert.deepStrictEqual(reordered.map((f) => f.id), ['b', 'a', 'c']);
+  assert.deepStrictEqual(loadFavorites(deps).map((f) => f.id), ['b', 'a', 'c']);
+});
+
+test('renameFavorite marks the name as manually edited', () => {
+  const storage = makeFakeStorage();
+  const deps = { storage };
+  saveFavorite(favorite('a'), deps);
+
+  const renamed = renameFavorite('a', 'My own label', deps);
+  assert.strictEqual(renamed[0].name, 'My own label');
+  assert.strictEqual(renamed[0].nameEdited, true);
+  assert.strictEqual(loadFavorites(deps)[0].nameEdited, true);
+
+  // Unknown ids leave the list untouched.
+  assert.strictEqual(renameFavorite('missing', 'other', deps).length, 1);
+});
+
+test('updateStationCoords marks the station as manually adjusted', () => {
+  const storage = makeFakeStorage();
+  const deps = { storage };
+  saveFavorite(favorite('a'), deps);
+
+  const updated = updateStationCoords('a', 'a-summit', 47.5, 9.9, deps);
+  const summit = updated[0].stations.find((s) => s.id === 'a-summit');
+  assert.deepStrictEqual(summit.coordinate, { lat: 47.5, lon: 9.9 });
+  assert.strictEqual(summit.manuallyAdjusted, true);
+
+  const valley = updated[0].stations.find((s) => s.id === 'a-valley');
+  assert.strictEqual(valley.manuallyAdjusted, undefined);
+
+  // An unknown station id leaves the favorite untouched.
+  const untouched = updateStationCoords('a', 'no-such-station', 1, 2, deps);
+  assert.strictEqual(
+    untouched[0].stations.find((s) => s.id === 'a-summit').manuallyAdjusted,
+    true
+  );
+  assert.deepStrictEqual(untouched[0].stations.find((s) => s.id === 'a-summit').coordinate, {
+    lat: 47.5,
+    lon: 9.9,
+  });
+});
+
+test('updateFavoriteCoordinate replaces the favorite coordinate', () => {
+  const storage = makeFakeStorage();
+  const deps = { storage };
+  saveFavorite(favorite('a'), deps);
+
+  const updated = updateFavoriteCoordinate('a', 46.2, 8.3, deps);
+  assert.deepStrictEqual(updated[0].coordinate, { lat: 46.2, lon: 8.3 });
+  assert.deepStrictEqual(loadFavorites(deps)[0].coordinate, { lat: 46.2, lon: 8.3 });
+});
+
+test('requestPersistentStorage is best-effort and never throws', () => {
+  // Node defines `navigator` as a getter-only property, so it must be replaced
+  // through a descriptor rather than plain assignment.
+  const navigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const restoreNavigator = () => {
+    if (navigatorDescriptor) Object.defineProperty(globalThis, 'navigator', navigatorDescriptor);
+    else delete globalThis.navigator;
+  };
+
+  try {
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { storage: { persist: () => Promise.reject(new Error('denied')) } },
+    });
+    assert.doesNotThrow(() => requestPersistentStorage());
+
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: {
+        storage: {
+          persist: () => {
+            throw new Error('storage API unavailable');
+          },
+        },
+      },
+    });
+    assert.doesNotThrow(() => requestPersistentStorage());
+
+    // No navigator at all is also fine.
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: undefined });
+    assert.doesNotThrow(() => requestPersistentStorage());
+  } finally {
+    restoreNavigator();
+  }
+});
+
+test('cacheGet returns fresh entries only', () => {
+  const storage = makeFakeStorage();
+  const clock = makeFakeClock(1_000_000);
+  const deps = { storage, now: clock.now };
+
+  cacheSet('forecast', { snow: 12 }, 5_000, deps);
+
+  const fresh = cacheGet('forecast', deps);
+  assert.deepStrictEqual(fresh, { value: { snow: 12 }, cachedAt: 1_000_000 });
+
+  clock.advance(4_000);
+  assert.ok(cacheGet('forecast', deps), 'still fresh inside the TTL');
+
+  clock.advance(1_001);
+  assert.strictEqual(cacheGet('forecast', deps), null);
+});
+
+test('cacheGetStale ignores the TTL for offline fallback', () => {
+  const storage = makeFakeStorage();
+  const clock = makeFakeClock(2_000_000);
+  const deps = { storage, now: clock.now };
+
+  cacheSet('snow', { depthCm: 30 }, 1_000, deps);
+  clock.advance(10 * 60 * 1000);
+
+  assert.strictEqual(cacheGet('snow', deps), null);
+  assert.deepStrictEqual(cacheGetStale('snow', deps), {
+    value: { depthCm: 30 },
+    cachedAt: 2_000_000,
+  });
+});
+
+test('cache entries are invalidated when the cache version changes', () => {
+  const storage = makeFakeStorage();
+  const clock = makeFakeClock(1000);
+  const deps = { storage, now: clock.now };
+
+  cacheSet('geo', { ways: 3 }, 60_000, deps);
+  cacheSet('snow', { depthCm: 5 }, 60_000, deps);
+  assert.ok(cacheGet('geo', deps));
+
+  storage.setItem('ski-cache-version', '999');
+
+  assert.strictEqual(cacheGet('geo', deps), null);
+  assert.strictEqual(cacheGetStale('snow', deps), null);
+  const leftover = Object.keys(storage.dump()).filter((key) => key.startsWith(CACHE_PREFIX));
+  assert.deepStrictEqual(leftover, []);
+});
+
+test('cacheSet survives quota errors by dropping oldest entries', () => {
+  const clock = makeFakeClock(5_000_000);
+  // Two older entries that can be dropped to free quota.
+  const storage = quotaStorage(2, {
+    [`${CACHE_PREFIX}old-a`]: JSON.stringify({ v: 1, t: 1, ttl: 60_000 }),
+    [`${CACHE_PREFIX}old-b`]: JSON.stringify({ v: 2, t: 2, ttl: 60_000 }),
+  });
+  const deps = { storage, now: clock.now };
+
+  assert.doesNotThrow(() => cacheSet('fresh', { ok: true }, 60_000, deps));
+
+  assert.deepStrictEqual(cacheGet('fresh', deps), { value: { ok: true }, cachedAt: 5_000_000 });
+  assert.strictEqual(storage.getItem(`${CACHE_PREFIX}old-a`), null);
+  assert.strictEqual(storage.getItem(`${CACHE_PREFIX}old-b`), null);
+});
+
+test('cacheGet returns null when storage is unavailable', () => {
+  const restore = installGlobals({ localStorage: undefined });
+  try {
+    assert.strictEqual(cacheGet('anything'), null);
+    assert.strictEqual(cacheGetStale('anything'), null);
+    assert.doesNotThrow(() => cacheSet('anything', { v: 1 }, 1000));
+  } finally {
+    restore();
+  }
+});

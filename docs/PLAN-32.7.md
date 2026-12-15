@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [/] In Progress _(appending favorites persistence and TTL cache cases to `tests/core.test.js`)_
+- **Current Status:** [X] Completed _(16 favorites/cache tests appended to `tests/core.test.js`; 79/79 core tests pass, `npm test` 122 pass / 4 skipped / 0 fail)_
 - **Target File:** `tests/core.test.js` (append the store/cache tests)
 - **Prerequisites:** PLAN-31.1
 
@@ -90,11 +90,87 @@ import { makeFakeStorage, makeFakeClock } from './helpers.js';
 
 <!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
-- **Implementation Details:** _[Developer Agent: Describe exactly what you changed, refactored, or added here]_
+- **Implementation Details:** Appended a seventh section to `tests/core.test.js` covering
+  `js/core/store.js` and `js/core/cache.js` with 16 tests (79 total in the file). Two local
+  helpers were added: `favorite(id, overrides)` builds a synthetic favorite (id, name,
+  coordinate, two stations with ids `<id>-valley`/`<id>-summit`) and
+  `quotaStorage(failures, initial)` wraps `makeFakeStorage()` so the first `failures`
+  `setItem` calls throw a `QuotaExceededError`-like error while later writes succeed. The
+  imports were extended to `cacheGet`, `cacheSet`, `cacheGetStale` from
+  [js/core/cache.js](/Users/lindner/VSCode/Skiwetter/js/core/cache.js), the whole favorites
+  API (`STORAGE_KEY`, `SCHEMA_VERSION`, `loadFavorites`, `saveFavorite`, `removeFavorite`,
+  `reorderFavorites`, `renameFavorite`, `updateStationCoords`, `updateFavoriteCoordinate`,
+  `requestPersistentStorage`) from [js/core/store.js](/Users/lindner/VSCode/Skiwetter/js/core/store.js),
+  and `installGlobals` from [tests/helpers.js](/Users/lindner/VSCode/Skiwetter/tests/helpers.js).
+  No production code was touched. Round-trip tests assert the raw stored JSON shape
+  (`{ v: SCHEMA_VERSION, favorites: [...] }` under `STORAGE_KEY`); restart simulation is a
+  second `loadFavorites()` against the same fake storage object; corruption tests prefill
+  `"not json"` and `{"v": 99, "favorites": [...]}` and assert both reset to `[]` and that the
+  key is removed. Cache tests drive `cacheSet`/`cacheGet`/`cacheGetStale` with
+  `makeFakeClock()` and assert `{ value, cachedAt }`, TTL expiry, stale fallback, version
+  invalidation (all `CACHE_PREFIX` keys cleared), the drop-oldest-and-retry quota path, and
+  the no-storage fallback.
+
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent: Paste passing test logs or console outputs here]
+$ node --check tests/core.test.js && node --test tests/core.test.js
+✔ favorites round-trip through the injected storage (0.07ms)
+✔ favorites persist across simulated restarts (0.05ms)
+✔ corrupt stored data resets to an empty list (0.08ms)
+✔ saveFavorite updates an existing favorite by id (0.05ms)
+✔ saveFavorite ignores favorites without an id (0.04ms)
+✔ removeFavorite deletes only the given id (0.138542ms)
+✔ reorderFavorites applies the given order and keeps unlisted favorites (0.115792ms)
+✔ renameFavorite marks the name as manually edited (0.070917ms)
+✔ updateStationCoords marks the station as manually adjusted (0.109708ms)
+✔ updateFavoriteCoordinate replaces the favorite coordinate (0.058083ms)
+✔ requestPersistentStorage is best-effort and never throws (0.153833ms)
+✔ cacheGet returns fresh entries only (0.062125ms)
+✔ cacheGetStale ignores the TTL for offline fallback (0.050834ms)
+✔ cache entries are invalidated when the cache version changes (0.079083ms)
+✔ cacheSet survives quota errors by dropping oldest entries (0.136375ms)
+✔ cacheGet returns null when storage is unavailable (0.085ms)
+ℹ tests 79
+ℹ pass 79
+ℹ fail 0
+ℹ duration_ms 117.123625
+
+$ npm test
+ℹ tests 126
+ℹ pass 122
+ℹ fail 0
+ℹ skipped 4
+ℹ duration_ms 104.874583
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent: Note any unexpected issues encountered and how they were handled]_
+- **Discovered Anomalies/Edge Cases:**
+  - `installGlobals({ navigator })` throws `TypeError: Cannot set property navigator of
+    #<Object> which has only a getter` on Node 24 — `globalThis.navigator` is a
+    getter-only accessor. The persistent-storage test replaces it with
+    `Object.defineProperty(globalThis, 'navigator', { configurable: true, value })` and
+    restores the original descriptor in a `finally` block.
+  - `installGlobals()` returns a **function**, not an object with a `.restore()` method
+    (the JSDoc wording "Returns a `restore()`" is easy to misread). The no-storage test
+    calls `restore()`.
+  - `cacheSet()` writes the unprefixed `ski-cache-version` marker **before** the entry, so
+    the quota test needs `failures = 2`: the version write fails (best-effort, swallowed),
+    the entry write fails, `dropOldest(storage, 5)` removes the two seeded older entries,
+    and the retry succeeds. With `failures = 1` the entry write would succeed immediately
+    and the drop path would never be exercised.
+  - Version invalidation also affects `cacheGetStale()`: `readEntry()` checks
+    `ski-cache-version` before reading the payload, so a version bump clears entries for
+    the offline fallback too, not just fresh reads. Asserted explicitly.
+  - `cacheGet()`'s TTL test is exclusive (`now - entry.t > entry.ttl`), so an entry is
+    still fresh exactly at the TTL boundary — consistent with `isFresh()` in
+    [js/core/snow.js](/Users/lindner/VSCode/Skiwetter/js/core/snow.js).
+  - `renameFavorite()` and `updateStationCoords()` mutate the parsed objects in place and
+    rewrite the whole list; for unknown ids they return the list **without** writing, so a
+    previous successful mutation stays persisted. The station test asserts this explicitly.
+  - Fresh favorites have no `manuallyAdjusted`/`nameEdited` keys at all (they are
+    `undefined`, not `false`), so consumers must treat "missing" as "not edited".
+  - Corrupt-data paths emit `console.warn('Skiwetter: favorites data corrupt, resetting to
+    empty list.', err)`; the warning appears in the runner output but does not fail the
+    test.
+  - `cacheSet()` with no storage returns early **before** writing the version marker, so
+    the quota/version machinery never runs when storage is unavailable.
