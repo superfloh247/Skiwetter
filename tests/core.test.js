@@ -6,6 +6,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { clusterComponents, scoreCandidate } from '../js/core/geo.js';
 import {
@@ -2122,4 +2125,55 @@ test('reverseGeocode dedupes concurrent identical requests', async () => {
 
   assert.strictEqual(calls, 1, 'identical in-flight requests are single-flight');
   assert.deepStrictEqual(a, b);
+});
+
+// ---------------------------------------------------------------------------
+// Suite-level verification
+// ---------------------------------------------------------------------------
+
+/**
+ * Spy on the global fetch for the whole file. Every module call in this suite
+ * injects its own `fetchImpl`/`fetchJson`, so a hit here would mean a test
+ * leaked into the real network.
+ */
+const fetchSpy = makeFakeFetch({});
+const restoreFetch = installGlobals({ fetch: fetchSpy });
+
+test('core suite performs no network calls', () => {
+  try {
+    assert.strictEqual(fetchSpy.calls.length, 0, 'unit tests must never call global fetch');
+  } finally {
+    restoreFetch();
+  }
+});
+
+test('every core and API module is exercised by the core suite', () => {
+  const source = readFileSync(fileURLToPath(import.meta.url), 'utf8');
+  const modules = [
+    '../js/core/geo.js',
+    '../js/core/stations.js',
+    '../js/core/forecast.js',
+    '../js/core/snow.js',
+    '../js/core/store.js',
+    '../js/core/cache.js',
+    '../js/api/fetcher.js',
+    '../js/api/openMeteo.js',
+    '../js/api/geosphere.js',
+    '../js/api/overpass.js',
+    '../js/api/nominatim.js',
+  ];
+
+  const missing = modules.filter((module) => !source.includes(`from '${module}'`));
+  assert.deepStrictEqual(missing, [], 'every module under test must be imported');
+});
+
+test('test sources carry no planning-system references', () => {
+  const testsDir = path.dirname(fileURLToPath(import.meta.url));
+  const sources = readFileSync(path.join(testsDir, 'core.test.js'), 'utf8');
+
+  // Built from fragments so this file never contains the tokens itself.
+  const forbidden = ['PLAN' + '-', 'PLAN' + '.' + 'md'];
+  for (const token of forbidden) {
+    assert.strictEqual(sources.includes(token), false, `source must not contain ${token}`);
+  }
 });
