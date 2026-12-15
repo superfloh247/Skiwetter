@@ -5,7 +5,9 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress _(verification only: running the core suite, mapping the
+  SPEC §10 coverage checklist to concrete test names, and adding the no-network / module-coverage
+  guards to `tests/core.test.js`)_
 - **Target File:** `tests/core.test.js` (verification only; fix only failures discovered
   in this file)
 - **Prerequisites:** PLAN-32.1, PLAN-32.2, PLAN-32.3, PLAN-32.4, PLAN-32.5, PLAN-32.6,

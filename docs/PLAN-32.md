@@ -43,7 +43,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **32.6:** Snow source priority, staleness and unit conversion unit tests -> `docs/PLAN-32.6.md` (target: `tests/core.test.js`; prereq: 31.1, 32.5) — completed: 13 tests, all passing
 - [X] **32.7:** Favorites persistence and TTL cache unit tests -> `docs/PLAN-32.7.md` (target: `tests/core.test.js`; prereq: 31.1) — completed: 16 tests, all passing
 - [X] **32.8:** Fetcher retry/timeout/429 and client normalization unit tests -> `docs/PLAN-32.8.md` (target: `tests/core.test.js`; prereq: 31.1) — completed: 21 tests, all passing
-- [ ] **32.9:** SPEC §10 checklist mapping and core suite verification -> `docs/PLAN-32.9.md` (target: `tests/core.test.js`; prereq: 32.1–32.8)
+- [/] **32.9:** SPEC §10 checklist mapping and core suite verification -> `docs/PLAN-32.9.md` (target: `tests/core.test.js`; prereq: 32.1–32.8)
 
 ## 2. Execution Results
 
