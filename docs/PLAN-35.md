@@ -11,7 +11,7 @@ under the Pages subpath `/Skiwetter/`.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(35.1 creating `scripts/check-assets.mjs`; 35.2–35.5 open)_
+- **Current Status:** [/] In Progress _(35.1 completed; 35.2 creating `.github/workflows/ci.yml`; 35.3–35.5 open)_
 - **Target File:** `.github/workflows/ci.yml` (subtasks 35.2/35.4 add further workflow files)
 - **Prerequisites:** PLAN-31, PLAN-32, PLAN-33 (test suites must exist), PLAN-34 (README
   documents the commands CI runs)
@@ -29,7 +29,7 @@ _Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtas
 `In Progress` at a time. Run the Consistency Audit (PLAN.md §4) before starting any
 subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
-- [/] **35.1:** Static asset verification script -> `docs/PLAN-35.1.md` (target: `scripts/check-assets.mjs`)
+- [X] **35.1:** Static asset verification script -> `docs/PLAN-35.1.md` (target: `scripts/check-assets.mjs`) — completed: dependency-free asset checker plus the `check-assets` npm script
 - [ ] **35.2:** CI workflow: install, test, syntax check, asset verification -> `docs/PLAN-35.2.md` (target: `.github/workflows/ci.yml`; prereq: 35.1)
 - [ ] **35.3:** GitHub Pages deploy job in the CI workflow -> `docs/PLAN-35.3.md` (target: `.github/workflows/ci.yml`; prereq: 35.2)
 - [ ] **35.4:** Opt-in live-API workflow (`workflow_dispatch` only) -> `docs/PLAN-35.4.md` (target: `.github/workflows/live-tests.yml`; prereq: 35.2)

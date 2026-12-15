@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Static alpine ski weather web app (no build step, no backend).",
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "check-assets": "node scripts/check-assets.mjs"
   }
 }
