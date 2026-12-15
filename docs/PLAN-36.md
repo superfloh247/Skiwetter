@@ -11,7 +11,7 @@ audits deliverable hygiene. It must not introduce new features.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [ ] Open _(no subtask has been executed)_
+- **Current Status:** [/] In Progress _(36.1 running the full automated suite and syntax checks)_
 - **Target File:** `docs/SPEC.md` §10 (read-only reference); verification results are
   recorded in each subtask's section 6
 - **Prerequisites:** PLAN-31, PLAN-32, PLAN-33, PLAN-34, PLAN-35 (all suites, README and CI
@@ -29,7 +29,7 @@ _Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtas
 `In Progress` at a time. Run the Consistency Audit (PLAN.md §4) before starting any
 subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
-- [ ] **36.1:** Full automated suite run and syntax checks -> `docs/PLAN-36.1.md` (target: `tests/integration.test.js`)
+- [/] **36.1:** Full automated suite run and syntax checks -> `docs/PLAN-36.1.md` (target: `tests/integration.test.js`)
 - [ ] **36.2:** SPEC §10 coverage checklist audit -> `docs/PLAN-36.2.md` (target: `docs/SPEC.md` §10, read-only)
 - [ ] **36.3:** Manual browser verification at the fixed coordinate -> `docs/PLAN-36.3.md` (target: `index.html`)
 - [ ] **36.4:** iOS-specific behaviours documented as unverifiable -> `docs/PLAN-36.4.md` (target: `README.md`)
