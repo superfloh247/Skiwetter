@@ -38,7 +38,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **34.4:** Datenschutz section (which data goes to which third party) -> `docs/PLAN-34.4.md` (target: `README.md`; prereq: 34.3) — completed: Datenschutz section naming per-host data, CSP limits and the five localStorage keys
 - [X] **34.5:** Lokale Entwicklung und Tests section -> `docs/PLAN-34.5.md` (target: `README.md`; prereq: 34.1) — completed: static-server instructions and the real test commands, including the SKI_LIVE_TESTS opt-in
 - [X] **34.6:** GitHub Pages Deployment section -> `docs/PLAN-34.6.md` (target: `README.md`; prereq: 34.5) — completed: Deployment auf GitHub Pages section covering the Pages subpath, .nojekyll, plain repo content and the service-worker caching strategy
-- [ ] **34.7:** PWA-Installation, Sprachen und Themes section -> `docs/PLAN-34.7.md` (target: `README.md`; prereq: 34.1, 34.6)
+- [/] **34.7:** PWA-Installation, Sprachen und Themes section -> `docs/PLAN-34.7.md` (target: `README.md`; prereq: 34.1, 34.6)
 - [ ] **34.8:** Lizenzen, Quellenangaben (Ko-fi) and Bekannte Einschränkungen -> `docs/PLAN-34.8.md` (target: `README.md`; prereq: 34.7)
 - [ ] **34.9:** README verification (German-only, factual accuracy, no plan references) -> `docs/PLAN-34.9.md` (target: `README.md`; prereq: 34.1–34.8)
 
