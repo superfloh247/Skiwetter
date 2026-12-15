@@ -5,7 +5,8 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [/] In Progress _(appending fetcher retry/timeout/429 and API client normalization cases to `tests/core.test.js`)_
+- **Current Status:** [X] Completed _(21 fetcher/API-client tests appended to `tests/core.test.js`;
+  100/100 core tests pass, `npm test` 143 pass / 4 skipped / 0 fail)_
 - **Target File:** `tests/core.test.js` (append the networking/client tests)
 - **Prerequisites:** PLAN-31.1
 
@@ -119,11 +120,102 @@ import { makeFakeFetch, loadFixture } from './helpers.js';
 
 <!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
-- **Implementation Details:** _[Developer Agent: Describe exactly what you changed, refactored, or added here]_
+- **Implementation Details:**
+  Appended a networking section to `tests/core.test.js` (the only file touched). New imports:
+  `fetchJson`, `FetchHttpError`, `FetchTimeoutError` from `js/api/fetcher.js`;
+  `fetchForecast`, `fetchElevation`, `normalizeForecast` from `js/api/openMeteo.js`;
+  `fetchSnowgridDepth`, `fetchSynop`, `findNearestStation`, `SYNOP_STATIONS` from
+  `js/api/geosphere.js`; `buildQuery`, `fetchSkiAreaData`, `OverpassUnavailableError` from
+  `js/api/overpass.js`; `reverseGeocode` from `js/api/nominatim.js`; plus `loadFixture` and
+  `makeFakeFetch` added to the existing `tests/helpers.js` import. Three local helpers were
+  added: `responseLike(status, headers, body)` for fetcher-level responses the fake fetch
+  factory does not need to build, `statusSequence(statuses, body)` for 500→500→200 routes, and
+  `hangingFetch(calls)` which never resolves and rejects with an `AbortError` when the
+  fetcher's `AbortController` signal fires — this exercises the timeout path without sleeping.
+  Every test injects `fetchImpl`/`fetchJson` and a `sleepImpl` that only records the delays, so
+  no real network and no real sleeping happens. The client tests feed the recorded fixtures
+  (`open-meteo-forecast-best-match`, `open-meteo-elevation`,
+  `geosphere-snowgrid-timeseries`, `geosphere-synop-station`, `nominatim-reverse`) and assert
+  expected values derived from the fixture arrays themselves, never from resort or station
+  names. Retry/backoff assertions use windows plus monotonic growth because the jitter is
+  random; `Retry-After` is asserted exactly (2 s) and capped (30 s). Cache assertions use
+  `makeFakeStorage()` and check the prefixed keys (`ski-cache-om-elev-…`,
+  `ski-cache-nominatim-…`).
+
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent: Paste passing test logs or console outputs here]
+$ node --check tests/core.test.js   # OK
+
+$ node --test tests/core.test.js
+✔ fetchJson returns parsed JSON on the first success (0.380875ms)
+✔ fetchJson retries 5xx with exponential backoff (0.199375ms)
+✔ fetchJson honours Retry-After on 429 (0.204625ms)
+✔ fetchJson does not retry non-retryable 4xx (0.257042ms)
+✔ fetchJson throws FetchTimeoutError when the request aborts (18.614292ms)
+✔ fetchJson gives up after maxRetries and throws the last error (0.282208ms)
+✔ fetchJson respects injected timeoutMs and maxRetries (0.096209ms)
+✔ normalizeForecast maps hourly and daily arrays into the internal model (4.029583ms)
+✔ fetchForecast falls back through the model list (0.444834ms)
+✔ fetchForecast throws the last error when every model fails (0.14425ms)
+✔ fetchElevation returns the first elevation value and caches it (0.580459ms)
+✔ fetchSnowgridDepth converts metres to centimetres and picks the latest non-null value (0.650417ms)
+✔ fetchSnowgridDepth throws when the response has no values (0.107084ms)
+✔ fetchSynop preserves null observations instead of inventing zeros (0.579667ms)
+✔ SYNOP_STATIONS is frozen and every entry has id, name, lat, lon (0.085333ms)
+✔ findNearestStation applies the distance and elevation windows (0.129208ms)
+✔ buildQuery includes all ski-area selectors and the rounded radius (0.058208ms)
+✔ fetchSkiAreaData tries instances in order and returns elements (0.138792ms)
+✔ fetchSkiAreaData throws OverpassUnavailableError when all instances fail (0.160208ms)
+✔ reverseGeocode parses the address and returns null on failure (0.63125ms)
+✔ reverseGeocode dedupes concurrent identical requests (0.147458ms)
+ℹ tests 100
+ℹ pass 100
+ℹ fail 0
+ℹ skipped 0
+ℹ duration_ms 141.397459
+
+$ npm test
+ℹ tests 147
+ℹ pass 143
+ℹ fail 0
+ℹ skipped 4
+ℹ duration_ms 106.641959
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent: Note any unexpected issues encountered and how they were handled]_
+  The four skipped tests are the opt-in live tests in `tests/integration.test.js`
+  (`SKI_LIVE_TESTS` not set). The suite finishes in ~0.1 s, confirming no real sleeping.
+
+- **Discovered Anomalies/Edge Cases:**
+  1. **`fetchSynop` timestamp is derived from snow values only.** The fixture
+     `geosphere-synop-station.json` has all-null `schnee`/`nschnee` and a populated `T`, so
+     `fetchSynop()` returns `timestamp: null` even though a temperature observation exists
+     (`latestNonNull` is consulted for depth first, then fresh snow, never for temperature).
+     My initial expectation (`timestamps[last]`) was wrong; the test now asserts the real
+     behaviour and additionally verifies that a report carrying a snow value reports that
+     value's own timestamp. REQ-TECH-06 holds: nothing is invented, but a temperature-only
+     report cannot be age-checked by the snow module, which drops readings without a
+     timestamp.
+  2. **`Retry-After` overrides the exponential backoff.** `fetchJson()` stores
+     `lastError.retryAfterMs` in `nextDelay` and uses it for the following attempt instead of
+     the 1 s/2 s base, so the backoff-window assertion only applies to 5xx retries. This
+     behaviour exists in the current implementation and is asserted exactly.
+  3. **Elevation response shape.** The live endpoint answers `{"elevation": [1189.0]}`;
+     `fetchElevation()` now unwraps an array (and accepts a plain number) before the
+     `typeof elevation !== 'number'` guard, so the fixture parses to `1189`. The earlier
+     parser returned the array itself and threw "Open-Meteo elevation response missing
+     elevation value"; the current code no longer has that defect, so the fixture-driven test
+     passes without any test-side workaround.
+  4. **Timeout path costs ~18 ms.** `hangingFetch()` never resolves, so the abort timer really
+     fires; with `timeoutMs: 5` and `maxRetries: 1` the test takes ~18 ms (two timeouts plus a
+     simulated sleep). This is the only test that uses real timers.
+  5. **`buildQuery()` rounds the radius.** Passing `2500.6` yields `around:2501,`, so the
+     assertion uses the rounded value rather than the configured `2500`.
+  6. **`fetchSkiAreaData()` treats a missing `elements` array as a failed instance**, so the
+     error message lists every instance URL even when the failure is a malformed body rather
+     than an HTTP error.
+  7. **`normalizeForecast({})` yields `{ timezone: 'auto', hourly: [], daily: [] }`** — missing
+     provider arrays degrade to empty lists instead of throwing, which the test pins down.
+  8. **GeoSphere requests are serialized through a module-level queue** (`enqueue()`), which is
+     invisible to these tests because each client call is injected; the queue is not observable
+     through the injected `fetchJson` seam and is therefore not asserted here.

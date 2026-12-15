@@ -28,6 +28,24 @@ import {
   windowIcon,
 } from '../js/core/forecast.js';
 import { fetchStationSnow, isFresh, SOURCE_LABELS } from '../js/core/snow.js';
+import { fetchJson, FetchHttpError, FetchTimeoutError } from '../js/api/fetcher.js';
+import {
+  fetchElevation,
+  fetchForecast,
+  normalizeForecast,
+} from '../js/api/openMeteo.js';
+import {
+  fetchSnowgridDepth,
+  fetchSynop,
+  findNearestStation,
+  SYNOP_STATIONS,
+} from '../js/api/geosphere.js';
+import {
+  buildQuery,
+  fetchSkiAreaData,
+  OverpassUnavailableError,
+} from '../js/api/overpass.js';
+import { reverseGeocode } from '../js/api/nominatim.js';
 import { CACHE_PREFIX, cacheGet, cacheGetStale, cacheSet } from '../js/core/cache.js';
 import {
   loadFavorites,
@@ -44,7 +62,13 @@ import {
 import { CONFIG } from '../js/config.js';
 import de from '../js/i18n/de.js';
 import en from '../js/i18n/en.js';
-import { installGlobals, makeFakeClock, makeFakeStorage } from './helpers.js';
+import {
+  installGlobals,
+  loadFixture,
+  makeFakeClock,
+  makeFakeFetch,
+  makeFakeStorage,
+} from './helpers.js';
 
 /** Reference latitude used for synthetic coordinates (alpine range). */
 const BASE_LAT = 47.1455;
@@ -1549,4 +1573,553 @@ test('cacheGet returns null when storage is unavailable', () => {
   } finally {
     restore();
   }
+});
+
+// ---------------------------------------------------------------------------
+// Networking: fetcher retry/timeout semantics and API client normalization
+// ---------------------------------------------------------------------------
+
+/** Response-like object carrying only the fields the fetcher reads. */
+function responseLike(status, headers = {}, body) {
+  const lowered = new Map(
+    Object.entries(headers).map(([name, value]) => [String(name).toLowerCase(), String(value)])
+  );
+  return {
+    status,
+    ok: status >= 200 && status < 300,
+    headers: {
+      get: (name) => {
+        const value = lowered.get(String(name).toLowerCase());
+        return value === undefined ? null : value;
+      },
+    },
+    json: async () => body,
+  };
+}
+
+/** Error shaped like the one a real fetch throws when its signal aborts. */
+function abortError() {
+  if (typeof DOMException === 'function') {
+    return new DOMException('The operation was aborted.', 'AbortError');
+  }
+  const err = new Error('The operation was aborted.');
+  err.name = 'AbortError';
+  return err;
+}
+
+/** Route handler answering with a fixed sequence of statuses. */
+function statusSequence(statuses, body = { ok: true }) {
+  let index = 0;
+  return () => {
+    const status = statuses[Math.min(index, statuses.length - 1)];
+    index += 1;
+    return responseLike(status, {}, body);
+  };
+}
+
+/** Fetch fake that never resolves unless the caller's signal aborts. */
+function hangingFetch(calls) {
+  return async (url, opts = {}) => {
+    calls.push({ url: String(url) });
+    return new Promise((_resolve, reject) => {
+      if (opts.signal && opts.signal.aborted) {
+        reject(abortError());
+        return;
+      }
+      opts.signal?.addEventListener('abort', () => reject(abortError()), { once: true });
+    });
+  };
+}
+
+test('fetchJson returns parsed JSON on the first success', async () => {
+  const fetchImpl = makeFakeFetch({ 'api.example': { answer: 42 } });
+  const sleeps = [];
+  const result = await fetchJson('https://api.example/data', {}, {
+    fetchImpl,
+    sleepImpl: async (ms) => { sleeps.push(ms); },
+  });
+
+  assert.deepStrictEqual(result, { answer: 42 });
+  assert.strictEqual(fetchImpl.calls.length, 1);
+  assert.strictEqual(fetchImpl.calls[0].method, 'GET');
+  assert.deepStrictEqual(sleeps, [], 'a first-attempt success must not sleep');
+});
+
+test('fetchJson retries 5xx with exponential backoff', async () => {
+  const fetchImpl = makeFakeFetch({ '/data': statusSequence([500, 500, 200], { ok: true }) });
+  const sleeps = [];
+  const result = await fetchJson('https://api.example/data', {}, {
+    fetchImpl,
+    sleepImpl: async (ms) => { sleeps.push(ms); },
+  });
+
+  assert.deepStrictEqual(result, { ok: true });
+  assert.strictEqual(fetchImpl.calls.length, 3);
+  assert.strictEqual(sleeps.length, 2);
+  // Jitter is random, so assert the backoff windows and monotonic growth.
+  assert.ok(sleeps[0] >= 1000 && sleeps[0] <= 1500, `first delay ${sleeps[0]} not in 1000..1500`);
+  assert.ok(sleeps[1] >= 2000 && sleeps[1] <= 2500, `second delay ${sleeps[1]} not in 2000..2500`);
+  assert.ok(sleeps[1] > sleeps[0], 'backoff must grow between attempts');
+});
+
+test('fetchJson honours Retry-After on 429', async () => {
+  const fetchImpl = makeFakeFetch({
+    '/limited': () => {
+      const status = fetchImpl.calls.length === 1 ? 429 : 200;
+      return responseLike(status, { 'Retry-After': '2' }, { ok: true });
+    },
+  });
+  const sleeps = [];
+  const result = await fetchJson('https://api.example/limited', {}, {
+    fetchImpl,
+    sleepImpl: async (ms) => { sleeps.push(ms); },
+  });
+
+  assert.deepStrictEqual(result, { ok: true });
+  assert.strictEqual(fetchImpl.calls.length, 2);
+  assert.strictEqual(sleeps[0], 2000, 'Retry-After: 2 must wait exactly 2 s');
+
+  // A huge Retry-After is capped at 30 s.
+  const cappedFetch = makeFakeFetch({
+    '/limited': () => {
+      const status = cappedFetch.calls.length === 1 ? 429 : 200;
+      return responseLike(status, { 'Retry-After': '120' }, { ok: true });
+    },
+  });
+  const cappedSleeps = [];
+  await fetchJson('https://api.example/limited', {}, {
+    fetchImpl: cappedFetch,
+    sleepImpl: async (ms) => { cappedSleeps.push(ms); },
+  });
+  assert.strictEqual(cappedSleeps[0], 30000, 'Retry-After must be capped at 30 s');
+});
+
+test('fetchJson does not retry non-retryable 4xx', async () => {
+  const fetchImpl = makeFakeFetch({ '/gone': { status: 404, body: null } });
+  const sleeps = [];
+
+  await assert.rejects(
+    fetchJson('https://api.example/gone', {}, {
+      fetchImpl,
+      sleepImpl: async (ms) => { sleeps.push(ms); },
+    }),
+    (err) => err instanceof FetchHttpError && err.status === 404 && err.name === 'FetchHttpError'
+  );
+
+  assert.strictEqual(fetchImpl.calls.length, 1);
+  assert.deepStrictEqual(sleeps, []);
+});
+
+test('fetchJson throws FetchTimeoutError when the request aborts', async () => {
+  const calls = [];
+  const sleeps = [];
+  await assert.rejects(
+    fetchJson('https://api.example/slow', {}, {
+      fetchImpl: hangingFetch(calls),
+      sleepImpl: async (ms) => { sleeps.push(ms); },
+      timeoutMs: 5,
+      maxRetries: 1,
+    }),
+    (err) => err instanceof FetchTimeoutError && err.name === 'FetchTimeoutError'
+  );
+
+  assert.strictEqual(calls.length, 2, 'timeout must be retried once');
+  assert.strictEqual(sleeps.length, 1);
+});
+
+test('fetchJson gives up after maxRetries and throws the last error', async () => {
+  const fetchImpl = makeFakeFetch({}); // no route -> network-style TypeError
+  const sleeps = [];
+
+  await assert.rejects(
+    fetchJson('https://api.example/unreachable', {}, {
+      fetchImpl,
+      sleepImpl: async (ms) => { sleeps.push(ms); },
+    }),
+    (err) => err instanceof TypeError
+  );
+
+  assert.strictEqual(fetchImpl.calls.length, CONFIG.maxRetries + 1);
+  assert.strictEqual(sleeps.length, CONFIG.maxRetries);
+});
+
+test('fetchJson respects injected timeoutMs and maxRetries', async () => {
+  const fetchImpl = makeFakeFetch({ '/data': statusSequence([500, 500, 200]) });
+  const sleeps = [];
+
+  await assert.rejects(
+    fetchJson('https://api.example/data', {}, {
+      fetchImpl,
+      sleepImpl: async (ms) => { sleeps.push(ms); },
+      timeoutMs: 50,
+      maxRetries: 0,
+    }),
+    (err) => err instanceof FetchHttpError && err.status === 500
+  );
+
+  assert.strictEqual(fetchImpl.calls.length, 1);
+  assert.deepStrictEqual(sleeps, []);
+});
+
+test('normalizeForecast maps hourly and daily arrays into the internal model', () => {
+  const raw = loadFixture('open-meteo-forecast-best-match');
+  const model = normalizeForecast(raw);
+
+  assert.strictEqual(model.timezone, raw.timezone);
+  assert.strictEqual(model.hourly.length, raw.hourly.time.length);
+  assert.strictEqual(model.daily.length, raw.daily.time.length);
+
+  const first = model.hourly[0];
+  assert.strictEqual(first.time, raw.hourly.time[0]);
+  assert.strictEqual(first.temperature, raw.hourly.temperature_2m[0]);
+  assert.strictEqual(first.snowfallCm, raw.hourly.snowfall[0]);
+  assert.strictEqual(first.snowfallHeightM, raw.hourly.snowfall_height[0]);
+  assert.strictEqual(first.freezingLevelM, raw.hourly.freezing_level_height[0]);
+  assert.strictEqual(first.weatherCode, raw.hourly.weather_code[0]);
+  assert.strictEqual(first.snowDepthM, raw.hourly.snow_depth[0]);
+
+  const firstDay = model.daily[0];
+  assert.strictEqual(firstDay.date, raw.daily.time[0]);
+  assert.strictEqual(firstDay.tMin, raw.daily.temperature_2m_min[0]);
+  assert.strictEqual(firstDay.tMax, raw.daily.temperature_2m_max[0]);
+  assert.strictEqual(firstDay.snowfallSumCm, raw.daily.snowfall_sum[0]);
+
+  // Missing provider arrays normalize to empty lists rather than throwing.
+  assert.deepStrictEqual(normalizeForecast({}), { timezone: 'auto', hourly: [], daily: [] });
+});
+
+test('fetchForecast falls back through the model list', async () => {
+  const urls = [];
+  const deps = {
+    fetchJson: async (url) => {
+      urls.push(url);
+      // Only the last model in the list succeeds.
+      if (urls.length < 3) throw new Error('provider unavailable');
+      return loadFixture('open-meteo-forecast-best-match');
+    },
+  };
+
+  const model = await fetchForecast({ lat: BASE_LAT, lon: BASE_LON, elevation: 1189 }, deps);
+
+  assert.strictEqual(urls.length, 3);
+  assert.ok(urls[0].includes('models=best_match'), 'first attempt uses best_match');
+  assert.ok(urls[1].includes('models=icon_d2'), 'second attempt uses icon_d2');
+  assert.ok(urls[2].includes('models=icon_eu'), 'third attempt uses icon_eu');
+  assert.ok(urls[0].includes('elevation=1189'), 'station elevation is passed to the API');
+  assert.ok(Array.isArray(model.hourly) && model.hourly.length > 0, 'result is normalized');
+});
+
+test('fetchForecast throws the last error when every model fails', async () => {
+  let attempts = 0;
+  const deps = {
+    fetchJson: async () => {
+      attempts += 1;
+      throw new Error(`failure ${attempts}`);
+    },
+  };
+
+  await assert.rejects(
+    fetchForecast({ lat: BASE_LAT, lon: BASE_LON, elevation: 1189 }, deps),
+    (err) => err.message === 'failure 3'
+  );
+  assert.strictEqual(attempts, 3);
+});
+
+test('fetchElevation returns the first elevation value and caches it', async () => {
+  const storage = makeFakeStorage();
+  const clock = makeFakeClock(1_000_000);
+  const urls = [];
+  const deps = {
+    storage,
+    now: clock.now,
+    fetchJson: async (url) => {
+      urls.push(url);
+      return loadFixture('open-meteo-elevation');
+    },
+  };
+
+  assert.strictEqual(await fetchElevation(BASE_LAT, BASE_LON, deps), 1189);
+  assert.strictEqual(urls.length, 1);
+  assert.strictEqual(await fetchElevation(BASE_LAT, BASE_LON, deps), 1189);
+  assert.strictEqual(urls.length, 1, 'second call must be served from cache');
+  assert.ok(
+    storage.getItem(`${CACHE_PREFIX}om-elev-${BASE_LAT.toFixed(3)}-${BASE_LON.toFixed(3)}`),
+    'elevation is stored under the prefixed cache key'
+  );
+
+  // A response without a usable elevation value throws instead of guessing.
+  await assert.rejects(
+    fetchElevation(BASE_LAT + 0.01, BASE_LON + 0.01, {
+      storage,
+      now: clock.now,
+      fetchJson: async () => ({ elevation: [] }),
+    }),
+    (err) => err.message.includes('missing elevation value')
+  );
+});
+
+test('fetchSnowgridDepth converts metres to centimetres and picks the latest non-null value', async () => {
+  const fixture = loadFixture('geosphere-snowgrid-timeseries');
+  const urls = [];
+  const deps = {
+    fetchJson: async (url) => {
+      urls.push(url);
+      return fixture;
+    },
+  };
+
+  const result = await fetchSnowgridDepth(BASE_LAT, BASE_LON, deps);
+  const data = fixture.features[0].properties.parameters.snow_depth.data;
+  const timestamps = fixture.timestamps;
+
+  assert.strictEqual(urls.length, 1);
+  assert.ok(urls[0].includes('snowgrid_cl-v2-1d-1km'), 'SNOWGRID-CL dataset is requested');
+  assert.strictEqual(result.kind, 'analysis');
+  assert.strictEqual(result.depthCm, Math.round(data[data.length - 1] * 100 * 10) / 10);
+  assert.strictEqual(result.timestamp, timestamps[data.length - 1]);
+
+  // Trailing nulls are skipped; the last numeric entry wins.
+  const withTrailingNulls = {
+    timestamps: ['2026-12-05T00:00+00:00', '2026-12-06T00:00+00:00', '2026-12-07T00:00+00:00'],
+    features: [{ properties: { parameters: { snow_depth: { unit: 'm', data: [0.12, null, null] } } } }],
+  };
+  const skipped = await fetchSnowgridDepth(BASE_LAT, BASE_LON, {
+    fetchJson: async () => withTrailingNulls,
+  });
+  assert.strictEqual(skipped.depthCm, 12);
+  assert.strictEqual(skipped.timestamp, '2026-12-05T00:00+00:00');
+});
+
+test('fetchSnowgridDepth throws when the response has no values', async () => {
+  await assert.rejects(
+    fetchSnowgridDepth(BASE_LAT, BASE_LON, {
+      fetchJson: async () => ({
+        timestamps: [],
+        features: [{ properties: { parameters: { snow_depth: { unit: 'm', data: [] } } } }],
+      }),
+    }),
+    (err) => err.message.includes('missing snow_depth data')
+  );
+
+  await assert.rejects(
+    fetchSnowgridDepth(BASE_LAT, BASE_LON, {
+      fetchJson: async () => ({
+        timestamps: ['2026-12-07T00:00+00:00'],
+        features: [{ properties: { parameters: { snow_depth: { unit: 'm', data: [null] } } } }],
+      }),
+    }),
+    (err) => err.message.includes('contains no snow_depth values')
+  );
+});
+
+test('fetchSynop preserves null observations instead of inventing zeros', async () => {
+  const fixture = loadFixture('geosphere-synop-station');
+  const urls = [];
+  const result = await fetchSynop('11099', {
+    fetchJson: async (url) => {
+      urls.push(url);
+      return fixture;
+    },
+  });
+
+  const props = fixture.features[0].properties.parameters;
+  const timestamps = fixture.timestamps;
+
+  assert.ok(urls[0].includes('synop-v1-1h'), 'SYNOP dataset is requested');
+  assert.ok(urls[0].includes('station_ids=11099'), 'station id is passed');
+  assert.strictEqual(result.kind, 'measured');
+  assert.strictEqual(result.depthCm, null, 'all-null schnee stays null');
+  assert.strictEqual(result.freshSnowCm, null, 'all-null nschnee stays null');
+  assert.strictEqual(result.temperatureC, props.T.data[props.T.data.length - 1]);
+  assert.strictEqual(
+    result.timestamp,
+    null,
+    'timestamp follows the snow values; a temperature-only report has no timestamp'
+  );
+
+  // When a snow value exists, its own timestamp is reported.
+  const withSnow = {
+    timestamps,
+    features: [{
+      properties: {
+        parameters: {
+          schnee: { data: [...timestamps.slice(0, -1).map(() => null), 40] },
+          nschnee: { data: timestamps.map(() => null) },
+          T: { data: props.T.data },
+        },
+      },
+    }],
+  };
+  const measured = await fetchSynop('11099', { fetchJson: async () => withSnow });
+  assert.strictEqual(measured.depthCm, 40);
+  assert.strictEqual(measured.timestamp, timestamps[timestamps.length - 1]);
+
+  const allNull = {
+    timestamps: ['2026-12-07T00:00+00:00'],
+    features: [{
+      properties: {
+        parameters: {
+          schnee: { data: [null] },
+          nschnee: { data: [null] },
+          T: { data: [null] },
+        },
+      },
+    }],
+  };
+  const empty = await fetchSynop('11099', { fetchJson: async () => allNull });
+  assert.strictEqual(empty.depthCm, null);
+  assert.strictEqual(empty.freshSnowCm, null);
+  assert.strictEqual(empty.temperatureC, null);
+  assert.strictEqual(empty.timestamp, null);
+});
+
+test('SYNOP_STATIONS is frozen and every entry has id, name, lat, lon', () => {
+  assert.ok(Object.isFrozen(SYNOP_STATIONS));
+  assert.ok(SYNOP_STATIONS.length > 0);
+
+  for (const station of SYNOP_STATIONS) {
+    assert.ok(Object.isFrozen(station), 'station entries are frozen too');
+    assert.strictEqual(typeof station.id, 'string');
+    assert.strictEqual(typeof station.name, 'string');
+    assert.ok(Number.isFinite(station.lat), `${station.id} has a finite latitude`);
+    assert.ok(Number.isFinite(station.lon), `${station.id} has a finite longitude`);
+  }
+});
+
+test('findNearestStation applies the distance and elevation windows', () => {
+  const stations = [
+    { id: 'far', name: 'FAR', lat: BASE_LAT + 0.2, lon: BASE_LON, elevation: 1200 },
+    { id: 'high', name: 'HIGH', lat: BASE_LAT, lon: BASE_LON + 0.05, elevation: 1600 },
+    { id: 'near', name: 'NEAR', lat: BASE_LAT + 0.01, lon: BASE_LON + 0.01, elevation: 1100 },
+  ];
+
+  assert.strictEqual(findNearestStation(BASE_LAT, BASE_LON, 1189, stations).id, 'near');
+  assert.strictEqual(
+    findNearestStation(BASE_LAT, BASE_LON, 1189, [stations[0]]),
+    null,
+    'a station beyond the distance window is rejected'
+  );
+  assert.strictEqual(
+    findNearestStation(BASE_LAT, BASE_LON, 1189, [stations[1]]),
+    null,
+    'a station with a 411 m elevation difference is rejected'
+  );
+  // Unknown elevation never wins against a known one at the same distance.
+  const tie = [
+    { id: 'unknown', name: 'UNKNOWN', lat: BASE_LAT, lon: BASE_LON, elevation: null },
+    { id: 'known', name: 'KNOWN', lat: BASE_LAT, lon: BASE_LON, elevation: 1189 },
+  ];
+  assert.strictEqual(findNearestStation(BASE_LAT, BASE_LON, 1189, tie).id, 'known');
+});
+
+test('buildQuery includes all ski-area selectors and the rounded radius', () => {
+  const query = buildQuery(BASE_LAT, BASE_LON, 2500.6);
+
+  assert.ok(query.includes('way["landuse"="winter_sports"]'), 'landuse areas are selected');
+  assert.ok(query.includes('relation["landuse"="winter_sports"]'), 'landuse relations are selected');
+  assert.ok(query.includes('way["piste:type"="downhill"]'), 'downhill pistes are selected');
+  assert.ok(query.includes('way["aerialway"]'), 'aerialway ways are selected');
+  assert.ok(query.includes('node["aerialway"]'), 'aerialway station nodes are selected');
+  assert.ok(query.includes('around:2501,'), 'the radius is rounded into the bounding filter');
+  assert.ok(query.includes(`around:2501,${BASE_LAT},${BASE_LON}`), 'the centre coordinate is embedded');
+  assert.ok(query.startsWith('[out:json]'), 'the query asks for JSON output');
+});
+
+test('fetchSkiAreaData tries instances in order and returns elements', async () => {
+  const urls = [];
+  const elements = [node(1, BASE_LAT, BASE_LON, { aerialway: 'chair_lift' })];
+  const deps = {
+    fetchJson: async (url, options = {}) => {
+      urls.push({ url, method: options.method, body: options.body });
+      if (urls.length === 1) throw new Error('502 Bad Gateway');
+      return { elements };
+    },
+  };
+
+  const result = await fetchSkiAreaData({ lat: BASE_LAT, lon: BASE_LON }, deps);
+
+  assert.strictEqual(urls.length, 2);
+  assert.strictEqual(urls[0].url, CONFIG.endpoints.overpassInstances[0]);
+  assert.strictEqual(urls[1].url, CONFIG.endpoints.overpassInstances[1]);
+  assert.strictEqual(urls[0].method, 'POST', 'Overpass is queried by POST');
+  assert.ok(urls[0].body.startsWith('data='), 'the query is form-encoded');
+  assert.deepStrictEqual(result, elements);
+});
+
+test('fetchSkiAreaData throws OverpassUnavailableError when all instances fail', async () => {
+  await assert.rejects(
+    fetchSkiAreaData({ lat: BASE_LAT, lon: BASE_LON }, {
+      fetchJson: async () => { throw new Error('instance down'); },
+    }),
+    (err) => {
+      assert.ok(err instanceof OverpassUnavailableError);
+      assert.strictEqual(err.name, 'OverpassUnavailableError');
+      for (const instance of CONFIG.endpoints.overpassInstances) {
+        assert.ok(err.message.includes(instance), `message lists ${instance}`);
+      }
+      return true;
+    }
+  );
+
+  // A response without an elements array counts as a failed instance.
+  await assert.rejects(
+    fetchSkiAreaData({ lat: BASE_LAT, lon: BASE_LON }, {
+      fetchJson: async () => ({ elements: undefined }),
+    }),
+    (err) => err instanceof OverpassUnavailableError
+  );
+});
+
+test('reverseGeocode parses the address and returns null on failure', async () => {
+  const storage = makeFakeStorage();
+  const clock = makeFakeClock(2_000_000);
+  const deps = {
+    storage,
+    now: clock.now,
+    fetchJson: async () => loadFixture('nominatim-reverse'),
+  };
+
+  const result = await reverseGeocode(BASE_LAT, BASE_LON, deps);
+  const address = loadFixture('nominatim-reverse').address;
+
+  assert.strictEqual(result.locality, address.village);
+  assert.strictEqual(result.region, address.state);
+  assert.strictEqual(result.country, address.country);
+  assert.strictEqual(result.displayName, loadFixture('nominatim-reverse').display_name);
+  assert.ok(
+    storage.getItem(`${CACHE_PREFIX}nominatim-${BASE_LAT.toFixed(3)}-${BASE_LON.toFixed(3)}`),
+    'the result is cached'
+  );
+
+  const failing = {
+    storage,
+    now: clock.now,
+    fetchJson: async () => { throw new Error('rate limited'); },
+  };
+  const failed = await reverseGeocode(BASE_LAT + 0.02, BASE_LON + 0.02, failing);
+  assert.strictEqual(failed, null);
+  assert.strictEqual(
+    storage.getItem(`${CACHE_PREFIX}nominatim-${(BASE_LAT + 0.02).toFixed(3)}-${(BASE_LON + 0.02).toFixed(3)}`),
+    null,
+    'nothing is cached on failure'
+  );
+});
+
+test('reverseGeocode dedupes concurrent identical requests', async () => {
+  let calls = 0;
+  const deps = {
+    storage: makeFakeStorage(),
+    fetchJson: async () => {
+      calls += 1;
+      return loadFixture('nominatim-reverse');
+    },
+  };
+
+  const [a, b] = await Promise.all([
+    reverseGeocode(BASE_LAT, BASE_LON, deps),
+    reverseGeocode(BASE_LAT, BASE_LON, deps),
+  ]);
+
+  assert.strictEqual(calls, 1, 'identical in-flight requests are single-flight');
+  assert.deepStrictEqual(a, b);
 });
