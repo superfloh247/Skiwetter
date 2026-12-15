@@ -1,0 +1,227 @@
+/**
+ * Unit tests for the core domain modules: pure functions and injected
+ * dependencies. Inputs are synthetic and built in this file; expected values
+ * are derived from those inputs, never from real resort or station names.
+ * No network access happens here — every client call is injected.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert';
+
+import { clusterComponents, scoreCandidate } from '../js/core/geo.js';
+import { haversineM } from '../js/core/stations.js';
+
+/** Reference latitude used for synthetic coordinates (alpine range). */
+const BASE_LAT = 47.1455;
+const BASE_LON = 9.75989;
+
+/** Longitude that is `meters` east of `lon0` at latitude `lat`. */
+function lonEast(lat, lon0, meters) {
+  const metresPerDegree = 111320 * Math.cos((lat * Math.PI) / 180);
+  return lon0 + meters / metresPerDegree;
+}
+
+/** Latitude that is `meters` north of `lat0`. */
+function latNorth(lat0, meters) {
+  return lat0 + meters / 111320;
+}
+
+/** Square area geometry centred on (centerLat, centerLon), Overpass [lon, lat] pairs. */
+function squareGeometry(centerLat, centerLon, halfM = 100) {
+  const dLat = halfM / 111320;
+  const dLon = halfM / (111320 * Math.cos((centerLat * Math.PI) / 180));
+  return [
+    [centerLon - dLon, centerLat - dLat],
+    [centerLon + dLon, centerLat - dLat],
+    [centerLon + dLon, centerLat + dLat],
+    [centerLon - dLon, centerLat + dLat],
+  ];
+}
+
+function node(id, lat, lon, tags = {}) {
+  return { type: 'node', id, lat, lon, tags };
+}
+
+function way(id, nodeIds, tags = {}, geometry = null) {
+  const el = { type: 'way', id, nodes: nodeIds, tags };
+  if (geometry) el.geometry = geometry;
+  return el;
+}
+
+function relation(id, members, tags = {}) {
+  return { type: 'relation', id, members, tags };
+}
+
+function componentSizes(components) {
+  return components
+    .map((c) => c.nodes.length + c.ways.length + c.areas.length)
+    .sort((a, b) => b - a);
+}
+
+// ---------------------------------------------------------------------------
+// clusterComponents
+// ---------------------------------------------------------------------------
+
+test('clusterComponents merges lift ways with their station nodes', () => {
+  const elements = [
+    node(1, BASE_LAT, BASE_LON, { aerialway: 'station' }),
+    node(2, latNorth(BASE_LAT, 400), BASE_LON, { aerialway: 'station' }),
+    node(3, latNorth(BASE_LAT, 900), BASE_LON, { aerialway: 'station' }),
+    way(10, [1, 2, 3], { aerialway: 'gondola' }),
+  ];
+
+  const components = clusterComponents(elements);
+  assert.strictEqual(components.length, 1, 'one lift line and its stations form one component');
+  assert.strictEqual(components[0].nodes.length, 3);
+  assert.strictEqual(components[0].ways.length, 1);
+  assert.strictEqual(components[0].areas.length, 0);
+});
+
+test('clusterComponents merges stations within 1 km but not beyond', () => {
+  const near = lonEast(BASE_LAT, BASE_LON, 600);
+  const far = lonEast(BASE_LAT, near, 2500);
+
+  // Sanity-check the synthetic geometry before asserting on the clustering.
+  assert.ok(Math.abs(haversineM(BASE_LAT, BASE_LON, BASE_LAT, near) - 600) < 5);
+  assert.ok(haversineM(BASE_LAT, near, BASE_LAT, far) > 1000);
+  assert.ok(haversineM(BASE_LAT, BASE_LON, BASE_LAT, far) > 1000);
+
+  const elements = [
+    node(1, BASE_LAT, BASE_LON, { aerialway: 'station' }),
+    node(2, BASE_LAT, near, { aerialway: 'station' }),
+    node(3, BASE_LAT, far, { aerialway: 'station' }),
+  ];
+
+  const components = clusterComponents(elements);
+  assert.strictEqual(components.length, 2, 'two independent resorts stay independent');
+  assert.deepStrictEqual(componentSizes(components), [2, 1]);
+});
+
+test('clusterComponents connects areas within 300 m of each other', () => {
+  const closeArea = way(20, [], { landuse: 'winter_sports' }, squareGeometry(BASE_LAT, BASE_LON));
+  const nearArea = way(
+    21,
+    [],
+    { landuse: 'winter_sports' },
+    squareGeometry(BASE_LAT, lonEast(BASE_LAT, BASE_LON, 200))
+  );
+  const farArea = way(
+    22,
+    [],
+    { landuse: 'winter_sports' },
+    squareGeometry(BASE_LAT, lonEast(BASE_LAT, BASE_LON, 1500))
+  );
+
+  const close = clusterComponents([closeArea, nearArea]);
+  assert.strictEqual(close.length, 1);
+  assert.strictEqual(close[0].areas.length, 2);
+  assert.strictEqual(close[0].ways.length, 0, 'winter_sports ways are classified as areas');
+
+  const separated = clusterComponents([closeArea, farArea]);
+  assert.strictEqual(separated.length, 2, 'areas 1.5 km apart are separate resorts');
+  assert.deepStrictEqual(componentSizes(separated), [1, 1]);
+});
+
+test('clusterComponents drops components without ski-relevant elements', () => {
+  const plainNode = node(30, BASE_LAT, BASE_LON, { amenity: 'parking' });
+  assert.deepStrictEqual(clusterComponents([plainNode]), [], 'a lone non-lift node is dropped');
+
+  assert.deepStrictEqual(clusterComponents([]), [], 'no elements produce no components');
+
+  // A way carrying no aerialway or winter_sports tag is still reported as a way,
+  // so its component survives; only node-only components need a lift tag.
+  const untaggedWay = way(31, [30], { highway: 'service' });
+  const kept = clusterComponents([plainNode, untaggedWay]);
+  assert.strictEqual(kept.length, 1);
+  assert.strictEqual(kept[0].ways.length, 1);
+  assert.strictEqual(kept[0].nodes.length, 1);
+});
+
+test('clusterComponents treats relations as areas', () => {
+  const members = [
+    { type: 'node', ref: 40, lat: BASE_LAT, lon: BASE_LON },
+    { type: 'node', ref: 41, lat: latNorth(BASE_LAT, 300), lon: BASE_LON },
+    { type: 'node', ref: 42, lat: latNorth(BASE_LAT, 300), lon: lonEast(BASE_LAT, BASE_LON, 300) },
+    { type: 'way', ref: 43 },
+  ];
+  const components = clusterComponents([
+    relation(44, members, { type: 'boundary', name: 'Test Area' }),
+  ]);
+
+  assert.strictEqual(components.length, 1);
+  assert.strictEqual(components[0].areas.length, 1);
+  assert.strictEqual(components[0].areas[0].type, 'relation');
+  assert.strictEqual(components[0].nodes.length, 0, 'relation members are not separate nodes');
+});
+
+// ---------------------------------------------------------------------------
+// scoreCandidate
+// ---------------------------------------------------------------------------
+
+function candidate(overrides) {
+  return {
+    name: null,
+    nameSource: 'generated',
+    areaGeometry: null,
+    liftCount: 0,
+    pisteCount: 0,
+    stationCount: 0,
+    containsCoordinate: false,
+    score: 0,
+    component: { nodes: [], ways: [] },
+    ...overrides,
+  };
+}
+
+test('scoreCandidate rewards coordinate containment', () => {
+  const inside = candidate({ containsCoordinate: true });
+  assert.strictEqual(scoreCandidate(inside, BASE_LAT, BASE_LON), 1);
+});
+
+test('scoreCandidate decays linearly with distance to area geometry', () => {
+  const ring = squareGeometry(BASE_LAT, BASE_LON, 150).map(([lon, lat]) => [lat, lon]);
+  const near = candidate({ areaGeometry: ring });
+  const far = candidate({ areaGeometry: ring });
+
+  const nearLon = lonEast(BASE_LAT, BASE_LON, 300);
+  const farLon = lonEast(BASE_LAT, BASE_LON, 2000);
+
+  const nearScore = scoreCandidate(near, BASE_LAT, nearLon);
+  const farScore = scoreCandidate(far, BASE_LAT, farLon);
+
+  assert.strictEqual(nearScore, 1, 'within 500 m of the geometry scores the full distance factor');
+  assert.ok(farScore > 0 && farScore < 1, `partial score expected, got ${farScore}`);
+  assert.ok(nearScore > farScore);
+  assert.ok(Math.abs(farScore - (1 - (2000 - 500) / 2500)) < 0.1, `decay is linear: ${farScore}`);
+});
+
+test('scoreCandidate falls back to nearest station when no geometry', () => {
+  const closeNode = { id: 50, lat: BASE_LAT, lon: lonEast(BASE_LAT, BASE_LON, 400) };
+  const farNode = { id: 51, lat: BASE_LAT, lon: lonEast(BASE_LAT, BASE_LON, 3200) };
+  assert.ok(haversineM(BASE_LAT, BASE_LON, farNode.lat, farNode.lon) >= 3000);
+
+  const closeScore = scoreCandidate(
+    candidate({ component: { nodes: [closeNode] } }),
+    BASE_LAT,
+    BASE_LON
+  );
+  const farScore = scoreCandidate(
+    candidate({ component: { nodes: [farNode] } }),
+    BASE_LAT,
+    BASE_LON
+  );
+
+  assert.ok(closeScore > 0, `400 m station must score, got ${closeScore}`);
+  assert.strictEqual(farScore, 0, 'stations at or beyond 3 km score nothing');
+});
+
+test('scoreCandidate caps the density factor at 0.5', () => {
+  const crowded = candidate({
+    containsCoordinate: true,
+    liftCount: 100,
+    pisteCount: 100,
+  });
+  assert.strictEqual(scoreCandidate(crowded, BASE_LAT, BASE_LON), 1.5);
+
+  const modest = candidate({ containsCoordinate: true, liftCount: 10, pisteCount: 10 });
+  assert.strictEqual(scoreCandidate(modest, BASE_LAT, BASE_LON), 1.4);
+});

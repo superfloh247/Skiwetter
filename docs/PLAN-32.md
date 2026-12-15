@@ -11,8 +11,8 @@ covered by Task 31; subtasks here must not duplicate those assertions.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [ ] Open _(no subtask has been executed; `tests/core.test.js` does
-  not exist in the repository)_
+- **Current Status:** [/] In Progress _(subtask 32.1 in progress; `tests/core.test.js`
+  being created)_
 - **Target File:** `tests/core.test.js` (single file for all subtasks)
 - **Prerequisites:** PLAN-14, PLAN-15, PLAN-16, PLAN-17, PLAN-18, PLAN-08, PLAN-09
   (all `[X] Completed`); PLAN-31.1 for the shared helpers
@@ -34,7 +34,7 @@ _Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtas
 `In Progress` at a time. Run the Consistency Audit (PLAN.md §4) before starting any
 subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
-- [ ] **32.1:** Geo clustering and candidate scoring unit tests -> `docs/PLAN-32.1.md` (target: `tests/core.test.js`; prereq: 31.1)
+- [X] **32.1:** Geo clustering and candidate scoring unit tests -> `docs/PLAN-32.1.md` (target: `tests/core.test.js`; prereq: 31.1) — completed: 9 synthetic geo/scoring tests, all passing
 - [ ] **32.2:** Station filtering and lift attachment unit tests -> `docs/PLAN-32.2.md` (target: `tests/core.test.js`; prereq: 31.1, 32.1)
 - [ ] **32.3:** Valley / summit / mid selection unit tests -> `docs/PLAN-32.3.md` (target: `tests/core.test.js`; prereq: 31.1, 32.2)
 - [ ] **32.4:** Elevation resolution and gap reporting unit tests -> `docs/PLAN-32.4.md` (target: `tests/core.test.js`; prereq: 31.1, 32.2)
