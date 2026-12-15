@@ -33,7 +33,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **35.1:** Static asset verification script -> `docs/PLAN-35.1.md` (target: `scripts/check-assets.mjs`) — completed: dependency-free asset checker plus the `check-assets` npm script
 - [X] **35.2:** CI workflow: install, test, syntax check, asset verification -> `docs/PLAN-35.2.md` (target: `.github/workflows/ci.yml`; prereq: 35.1) — completed: CI workflow with npm ci, mocked tests, syntax check, asset check and .nojekyll assertion, plus an empty lockfile
 - [X] **35.3:** GitHub Pages deploy job in the CI workflow -> `docs/PLAN-35.3.md` (target: `.github/workflows/ci.yml`; prereq: 35.2) — completed: deploy job gated on a green build and main, uploading the repository root via upload-pages-artifact/deploy-pages
-- [ ] **35.4:** Opt-in live-API workflow (`workflow_dispatch` only) -> `docs/PLAN-35.4.md` (target: `.github/workflows/live-tests.yml`; prereq: 35.2)
+- [/] **35.4:** Opt-in live-API workflow (`workflow_dispatch` only) -> `docs/PLAN-35.4.md` (target: `.github/workflows/live-tests.yml`; prereq: 35.2)
 - [ ] **35.5:** CI verification and README consistency -> `docs/PLAN-35.5.md` (target: `.github/workflows/ci.yml`; prereq: 35.1–35.4)
 
 ## 2. Execution Results

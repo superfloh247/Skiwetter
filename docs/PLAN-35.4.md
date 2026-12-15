@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open _(target file `.github/workflows/live-tests.yml` does not exist)_
+- **Current Status:** [/] In Progress _(creating `.github/workflows/live-tests.yml`)_
 - **Target File:** `.github/workflows/live-tests.yml`
 - **Prerequisites:** PLAN-35.2
 
