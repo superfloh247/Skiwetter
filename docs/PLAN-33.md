@@ -35,7 +35,7 @@ _Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtas
 subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
 - [X] **33.1:** Theme module unit tests (auto/light/dark, system reaction) -> `docs/PLAN-33.1.md` (target: `tests/ui.test.js`; prereq: 31.1) — completed: 11 tests, all passing
-- [ ] **33.2:** Pull-to-refresh synthetic touch tests -> `docs/PLAN-33.2.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.1)
+- [/] **33.2:** Pull-to-refresh synthetic touch tests -> `docs/PLAN-33.2.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.1)
 - [ ] **33.3:** Standalone detection and iOS install hint tests -> `docs/PLAN-33.3.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.1)
 - [ ] **33.4:** i18n behaviour tests (detection, override, interpolation, events) -> `docs/PLAN-33.4.md` (target: `tests/ui.test.js`; prereq: 31.1)
 - [ ] **33.5:** Localized formatting tests (numbers, dates, units) -> `docs/PLAN-33.5.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.4)
