@@ -14,7 +14,8 @@ this environment are documented as unverifiable rather than asserted.
 
 - **Current Status:** [/] In Progress _(subtasks 33.1–33.6 completed; `tests/ui.test.js` holds
   11 theme tests, 12 pull-to-refresh tests, 11 standalone/iOS-hint tests, 14 i18n tests,
-  9 formatting tests and 7 subpath-safety tests; 33.7 open)_
+  9 formatting tests and 7 subpath-safety tests; 33.7 adds config assertions and the
+  suite-level verification)_
 - **Target File:** `tests/ui.test.js` (single file for all subtasks)
 - **Prerequisites:** PLAN-20, PLAN-24, PLAN-28, PLAN-29, PLAN-04, PLAN-05, PLAN-07
   (all `[X] Completed`); PLAN-31.1 for the shared helpers
@@ -41,7 +42,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **33.4:** i18n behaviour tests (detection, override, interpolation, events) -> `docs/PLAN-33.4.md` (target: `tests/ui.test.js`; prereq: 31.1) — completed: 14 tests, all passing
 - [X] **33.5:** Localized formatting tests (numbers, dates, units) -> `docs/PLAN-33.5.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.4) — completed: 9 tests, all passing
 - [X] **33.6:** Subpath compatibility scan of index.html, manifest and sw.js -> `docs/PLAN-33.6.md` (target: `tests/ui.test.js`; prereq: 31.1) — completed: 7 tests, all passing
-- [ ] **33.7:** Config assertions and UI suite verification -> `docs/PLAN-33.7.md` (target: `tests/ui.test.js`; prereq: 33.1–33.6)
+- [/] **33.7:** Config assertions and UI suite verification -> `docs/PLAN-33.7.md` (target: `tests/ui.test.js`; prereq: 33.1–33.6)
 
 ## 2. Execution Results
 

@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress _(appending config assertions to `tests/ui.test.js`)_
 - **Target File:** `tests/ui.test.js` (append config assertions; verification only)
 - **Prerequisites:** PLAN-33.1, PLAN-33.2, PLAN-33.3, PLAN-33.4, PLAN-33.5, PLAN-33.6
 
