@@ -40,7 +40,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **34.6:** GitHub Pages Deployment section -> `docs/PLAN-34.6.md` (target: `README.md`; prereq: 34.5) — completed: Deployment auf GitHub Pages section covering the Pages subpath, .nojekyll, plain repo content and the service-worker caching strategy
 - [X] **34.7:** PWA-Installation, Sprachen und Themes section -> `docs/PLAN-34.7.md` (target: `README.md`; prereq: 34.1, 34.6) — completed: PWA install paths for Android/iOS, languages and theme modes as implemented, plus pull-to-refresh
 - [X] **34.8:** Lizenzen, Quellenangaben (Ko-fi) and Bekannte Einschränkungen -> `docs/PLAN-34.8.md` (target: `README.md`; prereq: 34.7) — completed: attribution list, Ko-fi URL and documented platform/provider limitations
-- [ ] **34.9:** README verification (German-only, factual accuracy, no plan references) -> `docs/PLAN-34.9.md` (target: `README.md`; prereq: 34.1–34.8)
+- [/] **34.9:** README verification (German-only, factual accuracy, no plan references) -> `docs/PLAN-34.9.md` (target: `README.md`; prereq: 34.1–34.8)
 
 ## 2. Execution Results
 

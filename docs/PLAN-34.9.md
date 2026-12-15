@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress _(verifying README.md: German-only prose, factual accuracy, no plan references)_
 - **Target File:** `README.md` (verification only; fix only README wording errors)
 - **Prerequisites:** PLAN-34.1, PLAN-34.2, PLAN-34.3, PLAN-34.4, PLAN-34.5, PLAN-34.6,
   PLAN-34.7, PLAN-34.8
