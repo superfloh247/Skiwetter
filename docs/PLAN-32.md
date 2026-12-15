@@ -35,7 +35,7 @@ _Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtas
 subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
 - [X] **32.1:** Geo clustering and candidate scoring unit tests -> `docs/PLAN-32.1.md` (target: `tests/core.test.js`; prereq: 31.1) — completed: 9 synthetic geo/scoring tests, all passing
-- [ ] **32.2:** Station filtering and lift attachment unit tests -> `docs/PLAN-32.2.md` (target: `tests/core.test.js`; prereq: 31.1, 32.1)
+- [X] **32.2:** Station filtering and lift attachment unit tests -> `docs/PLAN-32.2.md` (target: `tests/core.test.js`; prereq: 31.1, 32.1) — completed: 7 tests, all passing
 - [ ] **32.3:** Valley / summit / mid selection unit tests -> `docs/PLAN-32.3.md` (target: `tests/core.test.js`; prereq: 31.1, 32.2)
 - [ ] **32.4:** Elevation resolution and gap reporting unit tests -> `docs/PLAN-32.4.md` (target: `tests/core.test.js`; prereq: 31.1, 32.2)
 - [ ] **32.5:** Forecast aggregation and weather grouping unit tests -> `docs/PLAN-32.5.md` (target: `tests/core.test.js`; prereq: 31.1)

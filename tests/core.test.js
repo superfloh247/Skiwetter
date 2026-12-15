@@ -8,7 +8,11 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 
 import { clusterComponents, scoreCandidate } from '../js/core/geo.js';
-import { haversineM } from '../js/core/stations.js';
+import {
+  attachStationsToLifts,
+  filterRelevantStations,
+  haversineM,
+} from '../js/core/stations.js';
 
 /** Reference latitude used for synthetic coordinates (alpine range). */
 const BASE_LAT = 47.1455;
@@ -225,3 +229,98 @@ test('scoreCandidate caps the density factor at 0.5', () => {
   const modest = candidate({ containsCoordinate: true, liftCount: 10, pisteCount: 10 });
   assert.strictEqual(scoreCandidate(modest, BASE_LAT, BASE_LON), 1.4);
 });
+
+// ---------------------------------------------------------------------------
+// filterRelevantStations / attachStationsToLifts
+// ---------------------------------------------------------------------------
+
+const PASSENGER_TYPES = [
+  'station',
+  'gondola',
+  'cable_car',
+  'chair_lift',
+  'drag_lift',
+  'drag_lift_bar',
+  'drag_lift_t_bar',
+  'drag_lift_platter',
+  'drag_lift_rope',
+];
+
+test('filterRelevantStations keeps every passenger-relevant aerialway type', () => {
+  const elements = PASSENGER_TYPES.map((type, i) =>
+    node(100 + i, latNorth(BASE_LAT, i * 100), BASE_LON, { aerialway: type })
+  );
+
+  const kept = filterRelevantStations(elements);
+  assert.strictEqual(kept.length, PASSENGER_TYPES.length);
+  assert.deepStrictEqual(
+    kept.map((n) => n.tags.aerialway),
+    PASSENGER_TYPES,
+    'every supported type survives in input order'
+  );
+  assert.ok(kept.every((n) => n.type === 'node'));
+});
+
+test('filterRelevantStations excludes zip_line and non-passenger types', () => {
+  const elements = [
+    node(200, BASE_LAT, BASE_LON, { aerialway: 'zip_line' }),
+    node(201, BASE_LAT, BASE_LON, { aerialway: 'shop' }),
+    node(202, BASE_LAT, BASE_LON, { aerialway: 'mass_conveyance' }),
+    node(203, BASE_LAT, BASE_LON, { aerialway: 'power' }),
+    node(204, BASE_LAT, BASE_LON, { amenity: 'cafe' }),
+  ];
+
+  assert.deepStrictEqual(filterRelevantStations(elements), [], 'no passenger lift node present');
+});
+
+test('filterRelevantStations excludes industrial usage', () => {
+  const industrial = node(300, BASE_LAT, BASE_LON, {
+    aerialway: 'station',
+    'aerialway:usage': 'industrial',
+  });
+  const passenger = node(301, BASE_LAT, lonEast(BASE_LAT, BASE_LON, 200), {
+    aerialway: 'station',
+  });
+
+  const kept = filterRelevantStations([industrial, passenger]);
+  assert.strictEqual(kept.length, 1);
+  assert.strictEqual(kept[0].id, 301, 'station without usage tag survives');
+});
+
+test('filterRelevantStations ignores non-node elements', () => {
+  const elements = [
+    way(400, [1, 2], { aerialway: 'gondola' }),
+    relation(401, [{ type: 'node', ref: 1 }], { aerialway: 'chair_lift' }),
+    node(402, BASE_LAT, BASE_LON, { aerialway: 'chair_lift' }),
+  ];
+
+  const kept = filterRelevantStations(elements);
+  assert.strictEqual(kept.length, 1);
+  assert.strictEqual(kept[0].type, 'node');
+});
+
+test('attachStationsToLifts returns only way endpoints', () => {
+  const terminals = attachStationsToLifts([
+    way(500, [10, 11, 12, 13], { aerialway: 'gondola' }),
+  ]);
+  assert.ok(terminals instanceof Set);
+  assert.deepStrictEqual([...terminals].sort((a, b) => a - b), [10, 13]);
+});
+
+test('attachStationsToLifts unions endpoints across multiple ways', () => {
+  const terminals = attachStationsToLifts([
+    way(501, [20, 21], { aerialway: 'chair_lift' }),
+    way(502, [21, 22], { aerialway: 'gondola' }),
+  ]);
+  assert.deepStrictEqual([...terminals].sort((a, b) => a - b), [20, 21, 22]);
+});
+
+test('attachStationsToLifts ignores ways without aerialway tags and single-node ways', () => {
+  const terminals = attachStationsToLifts([
+    way(503, [30, 31], { highway: 'path' }),
+    way(504, [32], { aerialway: 'drag_lift' }),
+    way(505, [], { aerialway: 'gondola' }),
+  ]);
+  assert.strictEqual(terminals.size, 0);
+});
+
