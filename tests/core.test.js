@@ -27,6 +27,9 @@ import {
   weatherGroup,
   windowIcon,
 } from '../js/core/forecast.js';
+import { fetchStationSnow, isFresh, SOURCE_LABELS } from '../js/core/snow.js';
+import { CACHE_PREFIX } from '../js/core/cache.js';
+import { CONFIG } from '../js/config.js';
 import de from '../js/i18n/de.js';
 import en from '../js/i18n/en.js';
 import { makeFakeClock, makeFakeStorage } from './helpers.js';
@@ -964,6 +967,295 @@ test('windowIcon label keys exist in both dictionaries', () => {
     assert.ok(labelKey in en, `${labelKey} missing from the English dictionary`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// Snow source priority, staleness and unit conversion
+// ---------------------------------------------------------------------------
+
+const SNOW_NOW = Date.parse('2026-12-08T12:00:00Z');
+
+/** Station shape for the snow chain (coordinate + elevation are what it reads). */
+function snowStation(elevation = 1189) {
+  return {
+    id: 'osm-2000',
+    name: 'Talstation',
+    nameGenerated: false,
+    coordinate: { lat: BASE_LAT, lon: BASE_LON },
+    elevation,
+    elevationSource: 'osm',
+    osmNodeId: 2000,
+    manuallyAdjusted: false,
+    isTerminal: true,
+    stationType: null,
+  };
+}
+
+function hoursAgoIso(hours) {
+  return new Date(SNOW_NOW - hours * 3600 * 1000).toISOString();
+}
+
+/**
+ * Injected deps for the snow chain. Each source records how often it was
+ * called; `undefined` means "not provided" so the module's own default would
+ * be used — never pass that here, every source is stubbed.
+ */
+function snowDeps({ synop, snowgrid, forecast, station, now = SNOW_NOW, storage = makeFakeStorage() }) {
+  const calls = { synop: 0, snowgrid: 0, forecast: 0, findStation: 0 };
+  const deps = {
+    storage,
+    now,
+    findNearestStation: () => {
+      calls.findStation += 1;
+      return station ?? null;
+    },
+    fetchSynop: async () => {
+      calls.synop += 1;
+      if (synop instanceof Error) throw synop;
+      return synop ?? null;
+    },
+    fetchSnowgridDepth: async () => {
+      calls.snowgrid += 1;
+      if (snowgrid instanceof Error) throw snowgrid;
+      return snowgrid ?? null;
+    },
+    fetchForecast: async () => {
+      calls.forecast += 1;
+      if (forecast instanceof Error) throw forecast;
+      return forecast ?? null;
+    },
+  };
+  return { deps, calls, storage };
+}
+
+const MODEL_FORECAST = {
+  timezone: 'Europe/Vienna',
+  hourly: [
+    { time: hoursAgoIso(3), snowDepthM: 0.3 },
+    { time: hoursAgoIso(2), snowDepthM: 0.42 },
+  ],
+  daily: [],
+};
+
+/** Model forecast whose latest snow depth is older than the modelled threshold. */
+const MODEL_FORECAST_STALE = {
+  timezone: 'Europe/Vienna',
+  hourly: [
+    { time: hoursAgoIso(26), snowDepthM: 0.3 },
+    { time: hoursAgoIso(25), snowDepthM: 0.42 },
+  ],
+  daily: [],
+};
+
+test('fetchStationSnow prefers measured SYNOP over analysis and modelled', async () => {
+  const { deps } = snowDeps({
+    station: { id: '11345', name: 'Messstation Nord', lat: BASE_LAT, lon: BASE_LON, elevation: 1150 },
+    synop: { depthCm: 24, freshSnowCm: 3, temperatureC: -4, timestamp: hoursAgoIso(1), kind: 'measured' },
+    snowgrid: { depthCm: 18, timestamp: hoursAgoIso(1), kind: 'analysis' },
+    forecast: MODEL_FORECAST,
+  });
+
+  const result = await fetchStationSnow(snowStation(), deps);
+  assert.strictEqual(result.reading.kind, 'measured');
+  assert.strictEqual(result.reading.source, 'Messstation Nord');
+  assert.strictEqual(result.reading.depthCm, 24);
+  assert.strictEqual(result.stale, false);
+  assert.strictEqual(result.reading.stale, undefined, 'fresh readings carry no stale flag');
+});
+
+test('fetchStationSnow falls back to SNOWGRID analysis when no SYNOP matches', async () => {
+  const { deps, calls } = snowDeps({
+    station: null,
+    snowgrid: { depthCm: 18, timestamp: hoursAgoIso(2), kind: 'analysis' },
+    forecast: MODEL_FORECAST,
+  });
+
+  const result = await fetchStationSnow(snowStation(), deps);
+  assert.strictEqual(result.reading.kind, 'analysis');
+  assert.strictEqual(result.reading.source, 'SNOWGRID-CL');
+  assert.strictEqual(result.stale, false);
+  assert.strictEqual(calls.synop, 0, 'no SYNOP station means no SYNOP request');
+});
+
+test('fetchStationSnow falls back to the Open-Meteo model when measured and analysis fail', async () => {
+  const { deps } = snowDeps({
+    station: { id: '11345', name: 'Messstation Nord' },
+    synop: new Error('SYNOP endpoint unavailable'),
+    snowgrid: new Error('SNOWGRID endpoint unavailable'),
+    forecast: MODEL_FORECAST,
+  });
+
+  const result = await fetchStationSnow(snowStation(), deps);
+  assert.strictEqual(result.reading.kind, 'modelled');
+  assert.strictEqual(result.reading.source, 'Open-Meteo');
+  assert.strictEqual(result.stale, false);
+});
+
+test('fetchStationSnow converts snow depth metres to centimetres', async () => {
+  const { deps } = snowDeps({
+    station: null,
+    snowgrid: new Error('SNOWGRID endpoint unavailable'),
+    forecast: MODEL_FORECAST,
+  });
+
+  const result = await fetchStationSnow(snowStation(), deps);
+  assert.strictEqual(result.reading.depthCm, 42, '0.42 m must become 42 cm');
+  assert.strictEqual(result.reading.timestamp, hoursAgoIso(2), 'the latest hour wins');
+});
+
+test('fetchStationSnow returns no reading when every source fails', async () => {
+  const { deps } = snowDeps({
+    station: null,
+    snowgrid: new Error('SNOWGRID endpoint unavailable'),
+    forecast: new Error('Open-Meteo endpoint unavailable'),
+  });
+
+  const result = await fetchStationSnow(snowStation(), deps);
+  assert.deepStrictEqual(result, { reading: null, stale: false });
+});
+
+test('fetchStationSnow ignores readings without a depth or timestamp', async () => {
+  const { deps } = snowDeps({
+    station: { id: '11345', name: 'Messstation Nord' },
+    synop: { depthCm: null, timestamp: hoursAgoIso(1) },
+    snowgrid: { depthCm: 12, timestamp: null },
+    forecast: { hourly: [{ time: hoursAgoIso(1), snowDepthM: null }] },
+  });
+
+  const result = await fetchStationSnow(snowStation(), deps);
+  assert.deepStrictEqual(result, { reading: null, stale: false }, 'nothing is fabricated');
+});
+
+test('isFresh applies per-kind age thresholds', () => {
+  assert.strictEqual(isFresh({ timestamp: hoursAgoIso(2) }, 3, SNOW_NOW), true);
+  assert.strictEqual(isFresh({ timestamp: hoursAgoIso(4) }, 3, SNOW_NOW), false);
+  assert.strictEqual(isFresh({ timestamp: hoursAgoIso(3) }, 3, SNOW_NOW), true, 'the threshold itself is inclusive');
+  assert.strictEqual(isFresh({ timestamp: null }, 3, SNOW_NOW), false);
+  assert.strictEqual(isFresh({}, 3, SNOW_NOW), false);
+  assert.strictEqual(isFresh(null, 3, SNOW_NOW), false);
+  assert.strictEqual(isFresh({ timestamp: 'not-a-date' }, 3, SNOW_NOW), false);
+
+  // Thresholds come from CONFIG, not from the test.
+  assert.strictEqual(
+    isFresh({ timestamp: hoursAgoIso(30) }, CONFIG.thresholds.snowgridMaxAgeHours, SNOW_NOW),
+    true
+  );
+  assert.strictEqual(
+    isFresh({ timestamp: hoursAgoIso(37) }, CONFIG.thresholds.snowgridMaxAgeHours, SNOW_NOW),
+    false
+  );
+  assert.strictEqual(
+    isFresh({ timestamp: hoursAgoIso(25) }, CONFIG.thresholds.omSnowDepthMaxAgeHours, SNOW_NOW),
+    false
+  );
+});
+
+test('stale readings are flagged with age instead of hidden', async () => {
+  const { deps } = snowDeps({
+    station: { id: '11345', name: 'Messstation Nord' },
+    synop: { depthCm: 24, timestamp: hoursAgoIso(5) },
+    snowgrid: { depthCm: 18, timestamp: hoursAgoIso(40) },
+    forecast: MODEL_FORECAST_STALE,
+  });
+
+  const result = await fetchStationSnow(snowStation(), deps);
+  assert.strictEqual(result.stale, true);
+  assert.strictEqual(result.reading.stale, true);
+  assert.strictEqual(result.reading.kind, 'measured', 'highest priority wins when nothing is fresh');
+  assert.strictEqual(result.reading.ageHours, 5);
+  assert.strictEqual(result.reading.depthCm, 24, 'the value is still shown');
+});
+
+test('fresh lower-priority source beats a stale higher-priority source', async () => {
+  const { deps } = snowDeps({
+    station: { id: '11345', name: 'Messstation Nord' },
+    synop: { depthCm: 24, timestamp: hoursAgoIso(5) },
+    snowgrid: { depthCm: 18, timestamp: hoursAgoIso(1) },
+    forecast: MODEL_FORECAST,
+  });
+
+  const result = await fetchStationSnow(snowStation(), deps);
+  assert.strictEqual(result.reading.kind, 'analysis');
+  assert.strictEqual(result.stale, false);
+  assert.strictEqual(result.reading.ageHours, undefined);
+});
+
+test('snow readings are cached per source key', async () => {
+  const { deps, calls, storage } = snowDeps({
+    station: { id: '11345', name: 'Messstation Nord' },
+    synop: { depthCm: 24, timestamp: hoursAgoIso(1) },
+    snowgrid: { depthCm: 18, timestamp: hoursAgoIso(1) },
+    forecast: MODEL_FORECAST,
+  });
+
+  const first = await fetchStationSnow(snowStation(), deps);
+  const second = await fetchStationSnow(snowStation(), deps);
+
+  assert.deepStrictEqual(second.reading, first.reading);
+  assert.strictEqual(calls.synop, 1, 'SYNOP result is reused from cache');
+  assert.strictEqual(calls.snowgrid, 1, 'SNOWGRID result is reused from cache');
+  assert.strictEqual(calls.forecast, 1, 'Open-Meteo result is reused from cache');
+  assert.strictEqual(calls.findStation, 2, 'station matching runs per call');
+
+  const keys = Object.keys(storage.dump());
+  assert.ok(keys.every((k) => k.startsWith(CACHE_PREFIX) || k === 'ski-cache-version'),
+    `unexpected cache keys: ${keys.join(', ')}`);
+  assert.ok(keys.some((k) => k.includes('snow-synop-11345')));
+  assert.ok(keys.some((k) => k.includes(`snow-snowgrid-${BASE_LAT.toFixed(3)}-${BASE_LON.toFixed(3)}`)));
+  assert.ok(keys.some((k) => k.includes(`snow-om-${BASE_LAT.toFixed(3)}-${BASE_LON.toFixed(3)}-1189`)));
+});
+
+test('the modelled reading is cached under its own TTL key', async () => {
+  const { deps, calls } = snowDeps({
+    station: null,
+    snowgrid: new Error('SNOWGRID endpoint unavailable'),
+    forecast: MODEL_FORECAST,
+  });
+
+  await fetchStationSnow(snowStation(), deps);
+  const second = await fetchStationSnow(snowStation(), deps);
+  assert.strictEqual(calls.forecast, 1, 'the Open-Meteo model is cached');
+  assert.strictEqual(second.reading.depthCm, 42);
+
+  // Past the modelled TTL the cache entry expires and the source is queried again.
+  deps.now = SNOW_NOW + (CONFIG.ttl.snowModelHours + 1) * 3600 * 1000;
+  await fetchStationSnow(snowStation(), deps);
+  assert.strictEqual(calls.forecast, 2);
+});
+
+test('SOURCE_LABELS maps kinds to i18n keys', () => {
+  assert.deepStrictEqual(Object.keys(SOURCE_LABELS), ['measured', 'analysis', 'modelled']);
+  assert.ok(Object.isFrozen(SOURCE_LABELS));
+  assert.strictEqual(SOURCE_LABELS.measured, 'snow.source.synop');
+  assert.strictEqual(SOURCE_LABELS.analysis, 'snow.source.snowgrid');
+  assert.strictEqual(SOURCE_LABELS.modelled, 'snow.source.openMeteo');
+  for (const key of Object.values(SOURCE_LABELS)) {
+    assert.ok(key in de, `${key} missing from the German dictionary`);
+    assert.ok(key in en, `${key} missing from the English dictionary`);
+  }
+});
+
+test('deps.now accepts both a clock function and a fixed timestamp', async () => {
+  const staleSynop = { depthCm: 24, timestamp: hoursAgoIso(5) };
+  const viaFunction = await fetchStationSnow(
+    snowStation(),
+    snowDeps({ station: { id: '11345', name: 'M' }, synop: staleSynop, now: () => SNOW_NOW }).deps
+  );
+  const viaNumber = await fetchStationSnow(
+    snowStation(),
+    snowDeps({ station: { id: '11345', name: 'M' }, synop: staleSynop, now: SNOW_NOW }).deps
+  );
+
+  assert.deepStrictEqual(viaFunction, viaNumber);
+  assert.strictEqual(viaFunction.stale, true);
+
+  const freshSynop = { depthCm: 24, timestamp: hoursAgoIso(1) };
+  const fresh = await fetchStationSnow(
+    snowStation(),
+    snowDeps({ station: { id: '11345', name: 'M' }, synop: freshSynop, now: () => SNOW_NOW }).deps
+  );
+  assert.strictEqual(fresh.stale, false);
+});
+
 
 
 
