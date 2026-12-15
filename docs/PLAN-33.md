@@ -13,7 +13,7 @@ this environment are documented as unverifiable rather than asserted.
 ## 0. Task-Level Metadata
 
 - **Current Status:** [/] In Progress _(subtasks 33.1 and 33.2 completed; `tests/ui.test.js` holds
-  11 theme tests and 12 pull-to-refresh tests; 33.3–33.7 open)_
+  11 theme tests and 12 pull-to-refresh tests; 33.3 in progress, 33.4–33.7 open)_
 - **Target File:** `tests/ui.test.js` (single file for all subtasks)
 - **Prerequisites:** PLAN-20, PLAN-24, PLAN-28, PLAN-29, PLAN-04, PLAN-05, PLAN-07
   (all `[X] Completed`); PLAN-31.1 for the shared helpers
@@ -36,7 +36,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
 - [X] **33.1:** Theme module unit tests (auto/light/dark, system reaction) -> `docs/PLAN-33.1.md` (target: `tests/ui.test.js`; prereq: 31.1) — completed: 11 tests, all passing
 - [X] **33.2:** Pull-to-refresh synthetic touch tests -> `docs/PLAN-33.2.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.1) — completed: 12 tests, all passing
-- [ ] **33.3:** Standalone detection and iOS install hint tests -> `docs/PLAN-33.3.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.1)
+- [/] **33.3:** Standalone detection and iOS install hint tests -> `docs/PLAN-33.3.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.1)
 - [ ] **33.4:** i18n behaviour tests (detection, override, interpolation, events) -> `docs/PLAN-33.4.md` (target: `tests/ui.test.js`; prereq: 31.1)
 - [ ] **33.5:** Localized formatting tests (numbers, dates, units) -> `docs/PLAN-33.5.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.4)
 - [ ] **33.6:** Subpath compatibility scan of index.html, manifest and sw.js -> `docs/PLAN-33.6.md` (target: `tests/ui.test.js`; prereq: 31.1)

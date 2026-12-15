@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress _(appending standalone detection and iOS hint tests to `tests/ui.test.js`)_
 - **Target File:** `tests/ui.test.js` (append the standalone/iOS-hint tests)
 - **Prerequisites:** PLAN-31.1, PLAN-33.1
 
