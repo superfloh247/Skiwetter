@@ -42,6 +42,7 @@ import { renderForecastTable, renderStationCard } from '../js/ui/detail.js';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CONFIG } from '../js/config.js';
 
 // `ptr.js` and `iosHint.js` translate through `t()`, so dictionaries must be
 // registered before any UI module is exercised.
@@ -1224,4 +1225,67 @@ test('regression guard: no same-origin root-absolute paths anywhere in the stati
   for (const origin of remoteOrigins) {
     assert.ok(/^https:\/\/[A-Za-z0-9.-]+\//.test(origin), `remote origin must be an https URL with a host: ${origin}`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// Configuration (REQ-NET-01, REQ-ATTR-02)
+// ---------------------------------------------------------------------------
+
+test('CONFIG is deeply frozen', () => {
+  assert.ok(Object.isFrozen(CONFIG), 'CONFIG must be frozen');
+  assert.ok(Object.isFrozen(CONFIG.endpoints), 'CONFIG.endpoints must be frozen');
+  assert.ok(Object.isFrozen(CONFIG.ttl), 'CONFIG.ttl must be frozen');
+  assert.ok(Object.isFrozen(CONFIG.thresholds), 'CONFIG.thresholds must be frozen');
+  assert.ok(Object.isFrozen(CONFIG.endpoints.overpassInstances), 'overpassInstances must be frozen');
+
+  assert.throws(() => {
+    CONFIG.timeoutMs = 1;
+  }, TypeError, 'mutating CONFIG must throw');
+});
+
+test('the Ko-fi URL is the documented value', () => {
+  assert.strictEqual(CONFIG.kofiUrl, 'https://ko-fi.com/florian500');
+});
+
+test('network defaults match the specification', () => {
+  assert.strictEqual(CONFIG.timeoutMs, 8000);
+  assert.strictEqual(CONFIG.maxRetries, 2);
+});
+
+test('cache TTLs match the specification', () => {
+  assert.strictEqual(CONFIG.ttl.geoDays, 30);
+  assert.strictEqual(CONFIG.ttl.forecastHours, 3);
+  assert.strictEqual(CONFIG.ttl.snowHours, 1);
+  assert.strictEqual(CONFIG.ttl.snowModelHours, 3);
+  assert.strictEqual(CONFIG.ttl.elevationDays, 30);
+});
+
+test('thresholds match the specification', () => {
+  assert.strictEqual(CONFIG.thresholds.synopMaxAgeHours, 3);
+  assert.strictEqual(CONFIG.thresholds.snowgridMaxAgeHours, 36);
+  assert.strictEqual(CONFIG.thresholds.omSnowDepthMaxAgeHours, 24);
+  assert.strictEqual(CONFIG.thresholds.synopMaxDistanceKm, 15);
+  assert.strictEqual(CONFIG.thresholds.synopMaxElevationDiffM, 300);
+  assert.strictEqual(CONFIG.thresholds.overpassRadiusM, 2500);
+  assert.strictEqual(CONFIG.thresholds.resortRadiusM, 3000);
+  assert.strictEqual(CONFIG.thresholds.candidateScoreGap, 0.2);
+});
+
+test('endpoint list is complete and HTTPS-only', () => {
+  const endpoints = Object.entries(CONFIG.endpoints);
+  assert.ok(endpoints.length > 0, 'CONFIG.endpoints must declare endpoints');
+  for (const [name, value] of endpoints) {
+    const urls = Array.isArray(value) ? value : [value];
+    assert.ok(urls.length > 0, `endpoint ${name} must list at least one URL`);
+    for (const url of urls) {
+      assert.strictEqual(typeof url, 'string', `endpoint ${name} must be a string or list of strings`);
+      assert.ok(url.startsWith('https://'), `endpoint ${name} must use https: ${url}`);
+    }
+  }
+  assert.ok(CONFIG.endpoints.overpassInstances.length >= 2, 'at least two Overpass instances are required');
+});
+
+test('appVersion is a non-empty string', () => {
+  assert.strictEqual(typeof CONFIG.appVersion, 'string');
+  assert.ok(CONFIG.appVersion.length > 0, 'appVersion must not be empty');
 });
