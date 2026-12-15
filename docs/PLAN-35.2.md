@@ -5,8 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open _(target file `.github/workflows/ci.yml` does not exist; the
-  repository has no `.github/` directory)_
+- **Current Status:** [/] In Progress _(creating `package-lock.json` and `.github/workflows/ci.yml`)_
 - **Target File:** `.github/workflows/ci.yml` (plus `package-lock.json`, required for `npm ci`)
 - **Prerequisites:** PLAN-35.1 (`scripts/check-assets.mjs` and the `check-assets` npm script),
   PLAN-31/32/33 (test suites)
