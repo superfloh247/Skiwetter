@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress _(running the CI pipeline locally and reconciling README commands)_
 - **Target File:** `.github/workflows/ci.yml` (verification only; fix workflow/script errors)
 - **Prerequisites:** PLAN-35.1, PLAN-35.2, PLAN-35.3, PLAN-35.4, PLAN-34.5
 
