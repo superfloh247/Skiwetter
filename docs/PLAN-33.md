@@ -12,7 +12,8 @@ this environment are documented as unverifiable rather than asserted.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(creating `tests/ui.test.js`; subtask 33.1 started)_
+- **Current Status:** [/] In Progress _(subtask 33.1 completed; `tests/ui.test.js` created with
+  11 theme tests; 33.2–33.7 open)_
 - **Target File:** `tests/ui.test.js` (single file for all subtasks)
 - **Prerequisites:** PLAN-20, PLAN-24, PLAN-28, PLAN-29, PLAN-04, PLAN-05, PLAN-07
   (all `[X] Completed`); PLAN-31.1 for the shared helpers
@@ -33,7 +34,7 @@ _Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtas
 `In Progress` at a time. Run the Consistency Audit (PLAN.md §4) before starting any
 subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
-- [/] **33.1:** Theme module unit tests (auto/light/dark, system reaction) -> `docs/PLAN-33.1.md` (target: `tests/ui.test.js`; prereq: 31.1)
+- [X] **33.1:** Theme module unit tests (auto/light/dark, system reaction) -> `docs/PLAN-33.1.md` (target: `tests/ui.test.js`; prereq: 31.1) — completed: 11 tests, all passing
 - [ ] **33.2:** Pull-to-refresh synthetic touch tests -> `docs/PLAN-33.2.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.1)
 - [ ] **33.3:** Standalone detection and iOS install hint tests -> `docs/PLAN-33.3.md` (target: `tests/ui.test.js`; prereq: 31.1, 33.1)
 - [ ] **33.4:** i18n behaviour tests (detection, override, interpolation, events) -> `docs/PLAN-33.4.md` (target: `tests/ui.test.js`; prereq: 31.1)

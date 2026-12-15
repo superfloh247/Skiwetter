@@ -5,7 +5,8 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [/] In Progress _(creating `tests/ui.test.js` with the theme module tests)_
+- **Current Status:** [X] Completed _(created `tests/ui.test.js` with 11 theme tests; 11/11 pass,
+  `npm test` 157 pass / 4 skipped / 0 fail)_
 - **Target File:** `tests/ui.test.js` (create the file; this subtask adds the theme tests)
 - **Prerequisites:** PLAN-31.1 (`tests/helpers.js` exports `makeFakeStorage`,
   `makeFakeDocument`, `makeFakeMatchMedia`, `installGlobals`)
@@ -74,11 +75,71 @@ function themeDeps({ dark = false, initial = {} } = {}) { /* -> { storage, match
 
 <!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
-- **Implementation Details:** _[Developer Agent: Describe exactly what you changed, refactored, or added here]_
+- **Implementation Details:**
+  Created `tests/ui.test.js` (the Task 33 deliverable) with eleven theme tests. It imports
+  `THEME_MODES`, `THEME_STORAGE_KEY`, `resolveTheme`, `initTheme`, `setTheme`, `getTheme` and
+  `cycleTheme` from `js/ui/theme.js` plus `makeFakeStorage`, `makeFakeDocument` and
+  `makeFakeMatchMedia` from `tests/helpers.js`. A local `themeDeps({ dark, initial })` helper
+  builds a fresh `{ storage, matchMediaImpl, document }` triple per test, so the module's
+  module-level `currentMode` is always re-initialised by `initTheme()` before assertions and no
+  media-query listener from a previous test can fire. `data-theme` is read through
+  `document.documentElement.getAttribute('data-theme')` on the fake document, and system
+  changes are simulated with `matchMediaImpl('(prefers-color-scheme: dark)').dispatch(true|false)`,
+  which invokes the `change` listeners recorded by `initTheme()`. Persistence is asserted from
+  `storage.dump()[THEME_STORAGE_KEY]`. No production code was modified.
+
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent: Paste passing test logs or console outputs here]
+$ node --check tests/ui.test.js   # OK
+
+$ node --test tests/ui.test.js
+✔ resolveTheme maps modes to the resolved theme (1.116958ms)
+✔ initTheme applies the persisted mode (0.463625ms)
+✔ initTheme falls back to auto for unknown stored values (0.127417ms)
+✔ initTheme applies the system scheme in auto mode (0.146042ms)
+✔ auto mode reacts immediately to a system change (0.125458ms)
+✔ explicit modes ignore system changes (0.100166ms)
+✔ setTheme persists the choice (0.271833ms)
+✔ setTheme ignores invalid modes (0.087416ms)
+✔ cycleTheme walks auto → light → dark → auto (0.116625ms)
+✔ getTheme reports the mode, not the resolved theme (0.319666ms)
+✔ storage failures do not break theme application (0.184875ms)
+ℹ tests 11
+ℹ pass 11
+ℹ fail 0
+ℹ skipped 0
+ℹ duration_ms 86.684541
+
+$ npm test
+ℹ tests 161
+ℹ pass 157
+ℹ fail 0
+ℹ skipped 4
+ℹ duration_ms 115.4515
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent: Note any unexpected issues encountered and how they were handled]_
+  All eleven tests passed on the first run; the four skipped tests are the opt-in live tests in
+  `tests/integration.test.js`.
+
+- **Discovered Anomalies/Edge Cases:**
+  1. **`theme.js` keeps module-level state.** `currentMode`, `mediaQuery`, `mediaListener` and
+     `depsRef` are module-scope variables, so tests must call `initTheme()` before asserting;
+     otherwise `getTheme()` would report the mode left over from the previous test. `depsRef` is
+     assigned in `initTheme()` but never read, and `mediaQuery`/`mediaListener` are only needed
+     for the legacy `addListener` branch — dead state that is not asserted here (out of scope
+     for this subtask, which forbids production changes).
+  2. **The listener is registered even in explicit modes.** `initTheme()` always attaches the
+     `change` listener; the guard lives inside the callback (`if (currentMode === 'auto')`), so
+     "explicit modes ignore system changes" is verified by dispatching a real change event
+     rather than by asserting the listener was never added.
+  3. **`setTheme()` returns the current mode on invalid input** instead of `undefined`, so the
+     invalid-mode test asserts the returned value equals the unchanged mode and that storage was
+     not written.
+  4. **A throwing storage fake is fully tolerated.** `loadMode()` and `persistMode()` both wrap
+     storage access in `try`/`catch`, so a fake whose `getItem`/`setItem` throw still yields
+     `auto` and applies `data-theme`; `setTheme('dark', deps)` succeeds and updates the DOM even
+     though the write fails.
+  5. **`makeFakeMatchMedia` caches one object per query string**, so `dispatch()` reaches the
+     listener registered by `initTheme()` on the same object; a fresh helper per test keeps the
+     handler sets isolated.
