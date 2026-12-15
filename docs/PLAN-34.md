@@ -10,7 +10,8 @@ sections must be written in the registry order to produce a coherent document.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(34.1 completed; 34.2 appending Technologie und Architektur to `README.md`; 34.3–34.9 open)_
+- **Current Status:** [/] In Progress _(subtasks 34.1–34.2 completed; `README.md` has overview,
+  Projektübersicht, Funktionen, Technologie and Architektur; 34.3–34.9 open)_
 - **Target File:** `README.md` (single file for all subtasks)
 - **Prerequisites:** PLAN-31, PLAN-32, PLAN-33 (test suites must exist so the README can
   describe the real test commands), PLAN-07 (config), PLAN-30 (footer/attribution)
@@ -32,7 +33,7 @@ _Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtas
 subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
 - [X] **34.1:** README skeleton, Projektübersicht and Funktionen -> `docs/PLAN-34.1.md` (target: `README.md`) — completed: README.md created with title, overview, Projektübersicht and Funktionen
-- [/] **34.2:** Technologie und Architektur section -> `docs/PLAN-34.2.md` (target: `README.md`; prereq: 34.1)
+- [X] **34.2:** Technologie und Architektur section -> `docs/PLAN-34.2.md` (target: `README.md`; prereq: 34.1) — completed: Technologie/Architektur sections plus a validated repository tree and module table
 - [ ] **34.3:** Datenquellen und APIs table -> `docs/PLAN-34.3.md` (target: `README.md`; prereq: 34.2)
 - [ ] **34.4:** Datenschutz section (which data goes to which third party) -> `docs/PLAN-34.4.md` (target: `README.md`; prereq: 34.3)
 - [ ] **34.5:** Lokale Entwicklung und Tests section -> `docs/PLAN-34.5.md` (target: `README.md`; prereq: 34.1)

@@ -38,3 +38,81 @@ offline weiter funktioniert.
 - Theme-Umschaltung zwischen Auto, Hell und Dunkel, inklusive Reaktion auf das Systemtheme.
 - Sprachumschaltung zwischen Deutsch und Englisch; die Sprache wird gespeichert.
 - Hinweis zur PWA-Installation auf iOS, einmalig ausblendbar.
+
+## Technologie
+
+Skiwetter ist reines HTML, CSS und JavaScript (ES-Module). Es gibt kein Framework, keinen
+Bundler und keinen Build-Schritt: Die Dateien im Repository sind genau die Dateien, die im
+Browser laufen. Ebenso gibt es kein Backend und zur Laufzeit kein Node oder npm — npm wird
+ausschließlich für die Tests verwendet. Alle Funktionen nutzen native Browser-APIs:
+`fetch` für Netzrequests, `localStorage` für Favoriten und Cache, Service Worker für den
+Offline-Betrieb, `Intl` für lokalisierte Zahlen und Datumsangaben, `matchMedia` für
+Systemtheme und Display-Mode, `AbortController` für Timeouts und `navigator.geolocation`
+für den Gerätestandort. Die einzige Drittbibliothek ist Leaflet 1.9.4, die unter
+`vendor/leaflet/` liegt und dort zusammen mit ihrer Lizenzdatei (`vendor/leaflet/LICENSE`,
+BSD-2-Clause) vendored ist.
+
+## Architektur
+
+Die Schichten sind eindeutig gerichtet: Die UI-Module unter `js/ui/` rufen die
+Domain-Module unter `js/core/` auf, diese rufen die API-Clients unter `js/api/` auf, und die
+API-Clients nutzen den gemeinsamen Fetcher `js/api/fetcher.js`, der als einzige Stelle ins
+Netz geht. Jede Netzantwort wird in interne Modelle normalisiert, bevor sie die UI erreicht,
+und in `localStorage` mit typabhängiger Lebensdauer zwischengespeichert. Alle URLs sind
+relativ geschrieben, damit die App unter beliebigen Unterpfaden (z. B. `/Skiwetter/`) läuft.
+
+```text
+.gitignore
+.nojekyll
+css/app.css
+css/base.css
+css/components.css
+css/tokens.css
+fonts/Inter-Bold.woff2
+fonts/Inter-Medium.woff2
+fonts/Inter-Regular.woff2
+fonts/Inter-SemiBold.woff2
+fonts/OFL.txt
+icons/apple-touch-icon.png
+icons/icon-192.png
+icons/icon-512.png
+icons/icon-maskable-512.png
+icons/icon-maskable.svg
+icons/icon.svg
+index.html
+js/api/
+js/config.js
+js/core/
+js/i18n/
+js/ui/
+manifest.webmanifest
+package.json
+README.md
+sw.js
+tests/core.test.js
+tests/fixtures/
+tests/helpers.js
+tests/i18n.test.js
+tests/integration.test.js
+tests/ui.test.js
+vendor/leaflet/
+```
+
+| Modul | Aufgabe |
+| --- | --- |
+| `js/config.js` | Endpunkte, Cache-Lebensdauern, Schwellenwerte und App-Konstanten |
+| `js/api/fetcher.js` | Timeout, Wiederholungen mit Backoff, Umgang mit 429 und `Retry-After` |
+| `js/api/openMeteo.js` | Vorhersage, Höhenmodell und Schneehöhe von Open-Meteo |
+| `js/api/geosphere.js` | Messstationen (SYNOP) und SNOWGRID-CL von GeoSphere Austria |
+| `js/api/overpass.js` | Stationsknoten und Skigebietsflächen aus OpenStreetMap |
+| `js/api/nominatim.js` | Rückwärtsgeocoding für Ortsnamen |
+| `js/core/cache.js` | TTL-Cache in `localStorage` |
+| `js/core/geo.js` | Skigebiets-Identifikation aus Koordinaten |
+| `js/core/stations.js` | Tal-, Mittel- und Gipfelstation aus OSM-Knoten |
+| `js/core/forecast.js` | Vorhersage-Aggregation pro Stationshöhe und Zeitfenster |
+| `js/core/snow.js` | Auswahl der Schneehöhenquelle und Altersbewertung |
+| `js/core/store.js` | Favoriten speichern, umordnen, umbenennen |
+| `js/core/refresh.js` | Aktualisierung mehrerer Favoriten nacheinander |
+| `js/i18n/` | Übersetzungen (Deutsch, Englisch) und Sprachumschaltung |
+| `js/ui/` | Screens, Dialoge, Gesten und Theme |
+| `sw.js` | versionierter App-Shell-Cache und Offline-Auslieferung |

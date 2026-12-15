@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [/] In Progress _(appending `## Technologie` and `## Architektur` to `README.md`)_
+- **Current Status:** [X] Completed _(Technologie and Architektur sections appended; tree validated against git ls-files)_
 - **Target File:** `README.md` (append after `## Funktionen`)
 - **Prerequisites:** PLAN-34.1
 
@@ -66,15 +66,66 @@ Global invariants: German prose; the tree must match `ls` output exactly.
 - [x] **Behavioral Assertion:** every path in the README tree exists (`ls` comparison);
   `grep -c "PLAN-" README.md` prints `0`.
 
-## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
+## 6. Execution Results & Documentation
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
+- **Implementation Details:** Appended `## Technologie` and `## Architektur` to `README.md`
+  after `## Funktionen`. `Technologie` documents plain HTML/CSS/ES modules with no framework,
+  bundler, build step or backend, npm used only for tests, and the native browser APIs actually
+  used in the code (`fetch`, `localStorage`, service worker, `Intl`, `matchMedia`,
+  `AbortController`, `navigator.geolocation`), plus the single vendored library: Leaflet 1.9.4
+  under `vendor/leaflet/` with its BSD-2-Clause licence file. `Architektur` describes the
+  directed layering `js/ui/` → `js/core/` → `js/api/` → `js/api/fetcher.js` → network, the
+  normalization of responses into internal models, the TTL cache in `localStorage`, and that all
+  URLs are relative so the app runs under a subpath. A fenced `text` block lists the real
+  repository tree (top-level files plus `css/` files and the `js/api`, `js/core`, `js/i18n`,
+  `js/ui`, `tests/fixtures`, `vendor/leaflet` directories), followed by a German table mapping
+  each module to its responsibility (`js/config.js`, `js/api/fetcher.js`, the four API clients,
+  `js/core/cache.js`, `geo.js`, `stations.js`, `forecast.js`, `snow.js`, `store.js`,
+  `refresh.js`, `js/i18n/`, `js/ui/`, `sw.js`).
 
-- **Implementation Details:** _[Developer Agent: Describe exactly what you changed, refactored, or added here]_
 - **Terminal & Test Outputs:**
 
 ```text
-[Developer Agent: Paste passing test logs or console outputs here]
+$ grep -c "PLAN-" README.md
+0
+
+$ npm test
+ℹ tests 221
+ℹ pass 217
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 4
+
+# tree validation against git ls-files (docs/ and .agents/ excluded)
+entries: 34
+missing/invalid: []
+tracked but not covered: []
 ```
 
-- **Discovered Anomalies/Edge Cases:** _[Developer Agent: Note any unexpected issues encountered and how they were handled]_
+The Leaflet version was read from the vendored file header rather than assumed:
+
+```text
+$ head -2 vendor/leaflet/leaflet.js
+ * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
+
+$ head -5 vendor/leaflet/LICENSE
+BSD 2-Clause License
+
+Copyright (c) 2010-2023, Volodymyr Agafonkin
+Copyright (c) 2010-2011, CloudMade
+All rights reserved.
+```
+
+- **Discovered Anomalies/Edge Cases:**
+  - The first tree listing enumerated every file inside `js/`, `tests/fixtures/` and
+    `vendor/leaflet/images/` and used `*.json` / `*.png` glob placeholders. A validation script
+    comparing the block with `git ls-files` reported those globs as entries that do not exist on
+    disk, so the block now lists real files at the top level and real directory names
+    (`js/api/`, `js/core/`, `js/i18n/`, `js/ui/`, `tests/fixtures/`, `vendor/leaflet/`) — exactly
+    the "top level plus one level" the spec asks for. After the change the validation reports no
+    missing entries and no tracked file left uncovered.
+  - `tmp/` (scratch probe scripts) and `scripts/` (empty) exist on disk but are untracked or
+    ignored (`.gitignore` lists `tmp/`), so they are deliberately not part of the README tree.
+  - `.gitignore` and `.nojekyll` are tracked top-level files and are included; `.nojekyll` is
+    what keeps GitHub Pages from processing the directory with Jekyll.
+  - No application code was changed; the suite stayed at 221 tests / 217 pass / 4 skipped.
