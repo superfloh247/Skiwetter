@@ -225,3 +225,28 @@ Syntaxprüfungen laufen mit Node direkt, ohne eigenes Skript:
 ```bash
 for f in $(find js -name '*.js') sw.js; do node --check "$f"; done
 ```
+
+## Deployment auf GitHub Pages
+
+Die App liegt im Wurzelverzeichnis des Repositorys und wird von GitHub Pages unter
+dem Unterpfad `/Skiwetter/` ausgeliefert. Da alle Verweise relativ geschrieben sind
+(`index.html`, `manifest.webmanifest`, `sw.js` und die Module unter `js/`), funktioniert die
+App auf jedem anderen statischen Host ebenso — der Unterpfad muss nirgends eingetragen werden.
+
+Die leere Datei `.nojekyll` im Wurzelverzeichnis verhindert, dass GitHub Pages den Ordner
+mit Jekyll verarbeitet. Ohne sie fallen Dateien und Ordner mit unterstrichenen Namen weg, und
+die Auslieferung wäre unvollständig.
+
+Ausgeliefert wird der reine Repository-Inhalt: kein Build, kein `node_modules`. Die Ordner
+`tests/` und `docs/` sind auf Pages wirkungslos — sie werden nie geladen, weil kein Code sie
+referenziert.
+
+Der Service Worker (`sw.js`) legt eine versionierte App-Shell-Cache an
+(`CACHE_NAME` = `skiwetter-v1`, erhöht mit `VERSION`). Navigationen laufen network-first mit
+der gecachten Shell als Ersatz, statische Dateien der eigenen Herkunft cache-first.
+API-Antworten und Kartenkacheln werden vom Service Worker bewusst nicht gecacht — dafür ist
+die TTL-Cache der App zuständig. Ist eine neue Version installiert, meldet der Service Worker
+`update-ready` und die App zeigt einen lokalisierten Hinweis zum Neuladen.
+
+GitHub Pages html-Dateien können lange gecacht werden. Deshalb gibt es die versionierte Cache
+plus den Neulade-Hinweis: nach einem Update läuft nicht unbemerkt eine alte App-Version weiter.
