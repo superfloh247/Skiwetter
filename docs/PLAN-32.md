@@ -38,7 +38,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **32.2:** Station filtering and lift attachment unit tests -> `docs/PLAN-32.2.md` (target: `tests/core.test.js`; prereq: 31.1, 32.1) — completed: 7 tests, all passing
 - [X] **32.3:** Valley / summit / mid selection unit tests -> `docs/PLAN-32.3.md` (target: `tests/core.test.js`; prereq: 31.1, 32.2) — completed: 8 tests, all passing
 - [X] **32.4:** Elevation resolution and gap reporting unit tests -> `docs/PLAN-32.4.md` (target: `tests/core.test.js`; prereq: 31.1, 32.2) — completed: 12 tests, all passing
-- [ ] **32.5:** Forecast aggregation and weather grouping unit tests -> `docs/PLAN-32.5.md` (target: `tests/core.test.js`; prereq: 31.1)
+- [X] **32.5:** Forecast aggregation and weather grouping unit tests -> `docs/PLAN-32.5.md` (target: `tests/core.test.js`; prereq: 31.1) — completed: 13 tests, all passing
 - [ ] **32.6:** Snow source priority, staleness and unit conversion unit tests -> `docs/PLAN-32.6.md` (target: `tests/core.test.js`; prereq: 31.1, 32.5)
 - [ ] **32.7:** Favorites persistence and TTL cache unit tests -> `docs/PLAN-32.7.md` (target: `tests/core.test.js`; prereq: 31.1)
 - [ ] **32.8:** Fetcher retry/timeout/429 and client normalization unit tests -> `docs/PLAN-32.8.md` (target: `tests/core.test.js`; prereq: 31.1)

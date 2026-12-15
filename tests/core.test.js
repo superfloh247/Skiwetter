@@ -18,6 +18,17 @@ import {
   selectMidStation,
   selectValleySummit,
 } from '../js/core/stations.js';
+import {
+  aggregateDailySnowfall,
+  freshSnowWindowCm,
+  medianFreezingLevel,
+  processForecast,
+  WEATHER_SEVERITY,
+  weatherGroup,
+  windowIcon,
+} from '../js/core/forecast.js';
+import de from '../js/i18n/de.js';
+import en from '../js/i18n/en.js';
 import { makeFakeClock, makeFakeStorage } from './helpers.js';
 
 /** Reference latitude used for synthetic coordinates (alpine range). */
@@ -710,6 +721,250 @@ test('detectStations returns the no-stations gap for irrelevant elements', async
   assert.strictEqual(result.stations.length, 0);
   assert.strictEqual(result.derivedMid, false);
 });
+
+// ---------------------------------------------------------------------------
+// Forecast aggregation and weather grouping
+// ---------------------------------------------------------------------------
+
+/** Normalized hourly entry as produced by the Open-Meteo client. */
+function hour(time, weatherCode = 0, snowfallCm = 0, freezingLevelM = null) {
+  const h = { time, temperature: 0, snowfallCm, weatherCode };
+  if (freezingLevelM !== null) h.freezingLevelM = freezingLevelM;
+  return h;
+}
+
+/** Hourly entries for one local day, one per hour from 00:00 to 23:00. */
+function dayHours(date, perHour, weatherCode = 0) {
+  return Array.from({ length: 24 }, (_, h) =>
+    hour(`${date}T${String(h).padStart(2, '0')}:00`, weatherCode, perHour)
+  );
+}
+
+test('aggregateDailySnowfall sums hourly snowfall and rounds to one decimal', () => {
+  const hours = [
+    hour('2026-12-07T00:00', 71, 0.1),
+    hour('2026-12-07T01:00', 71, 0.2),
+    hour('2026-12-07T02:00', 71, 0.35),
+  ];
+  assert.strictEqual(aggregateDailySnowfall(hours), 0.7);
+
+  const dirty = [
+    hour('2026-12-07T03:00', 71, 0.4),
+    hour('2026-12-07T04:00', 71, NaN),
+    hour('2026-12-07T05:00', 71, '2'),
+    hour('2026-12-07T06:00', 71, undefined),
+    { time: '2026-12-07T07:00' },
+  ];
+  assert.strictEqual(aggregateDailySnowfall(dirty), 0.4, 'non-numeric values are ignored');
+  assert.strictEqual(aggregateDailySnowfall([]), 0);
+});
+
+test('aggregateDailySnowfall ignores rain-only hours', () => {
+  const hours = [
+    hour('2026-12-07T08:00', 61, 0),
+    hour('2026-12-07T09:00', 80, 0),
+    hour('2026-12-07T10:00', 56, 0),
+  ];
+  assert.strictEqual(aggregateDailySnowfall(hours), 0);
+});
+
+test('medianFreezingLevel returns the median and null for empty input', () => {
+  assert.strictEqual(medianFreezingLevel([
+    hour('2026-12-07T06:00', 0, 0, 1000),
+    hour('2026-12-07T07:00', 0, 0, 1400),
+    hour('2026-12-07T08:00', 0, 0, 1200),
+  ]), 1200, 'odd count returns the middle value');
+
+  assert.strictEqual(medianFreezingLevel([
+    hour('2026-12-07T06:00', 0, 0, 1000),
+    hour('2026-12-07T07:00', 0, 0, 1400),
+    hour('2026-12-07T08:00', 0, 0, 1200),
+    hour('2026-12-07T09:00', 0, 0, 1500),
+  ]), 1300, 'even count returns the rounded mean of the two middle values');
+
+  assert.strictEqual(medianFreezingLevel([hour('2026-12-07T06:00', 0, 0)]), null);
+  assert.strictEqual(medianFreezingLevel([]), null);
+  assert.strictEqual(
+    medianFreezingLevel([hour('2026-12-07T06:00', 0, 0, NaN)]),
+    null,
+    'non-finite freezing levels are ignored'
+  );
+});
+
+test('weatherGroup maps WMO codes to severity groups', () => {
+  assert.strictEqual(weatherGroup(0), 'sunny');
+  assert.strictEqual(weatherGroup(1), 'mostlySunny');
+  assert.strictEqual(weatherGroup(2), 'partlyCloudy');
+  assert.strictEqual(weatherGroup(3), 'overcast');
+  assert.strictEqual(weatherGroup(45), 'fog');
+  assert.strictEqual(weatherGroup(48), 'fog');
+  assert.strictEqual(weatherGroup(51), 'rain');
+  assert.strictEqual(weatherGroup(67), 'rain');
+  assert.strictEqual(weatherGroup(71), 'snow');
+  assert.strictEqual(weatherGroup(77), 'snow');
+  assert.strictEqual(weatherGroup(80), 'rain');
+  assert.strictEqual(weatherGroup(82), 'rain');
+  assert.strictEqual(weatherGroup(85), 'snow');
+  assert.strictEqual(weatherGroup(86), 'snow');
+  assert.strictEqual(weatherGroup(95), 'thunderstorm');
+  assert.strictEqual(weatherGroup(99), 'thunderstorm');
+
+  for (const code of [7, 4, 68, 78, 90, 100]) {
+    assert.strictEqual(weatherGroup(code), null, `code ${code} is unmapped`);
+  }
+  assert.strictEqual(weatherGroup(null), null);
+  assert.strictEqual(weatherGroup(undefined), null);
+  assert.strictEqual(weatherGroup('71'), null, 'non-numeric codes are rejected');
+});
+
+test('WEATHER_SEVERITY orders groups from calm to severe', () => {
+  const expected = [
+    'sunny',
+    'mostlySunny',
+    'partlyCloudy',
+    'cloudy',
+    'overcast',
+    'fog',
+    'rain',
+    'snow',
+    'thunderstorm',
+  ];
+  assert.deepStrictEqual(Object.keys(WEATHER_SEVERITY), expected);
+  for (let i = 1; i < expected.length; i++) {
+    assert.ok(
+      WEATHER_SEVERITY[expected[i]] > WEATHER_SEVERITY[expected[i - 1]],
+      `${expected[i]} must rank above ${expected[i - 1]}`
+    );
+  }
+  assert.ok(Object.isFrozen(WEATHER_SEVERITY));
+});
+
+test('windowIcon picks the most severe group in the window', () => {
+  const hours = [
+    hour('2026-12-07T07:00', 0, 0),
+    hour('2026-12-07T09:00', 3, 0),
+    hour('2026-12-07T11:00', 71, 0.4),
+  ];
+
+  const morning = windowIcon(hours, 6, 12);
+  assert.strictEqual(morning.code, 71);
+  assert.strictEqual(morning.labelKey, 'weather.snow');
+
+  const afternoon = windowIcon(hours, 12, 18);
+  assert.deepStrictEqual(afternoon, { code: null, labelKey: null });
+});
+
+test('windowIcon ties break toward the window middle', () => {
+  const hours = [
+    hour('2026-12-07T06:00', 71, 0),
+    hour('2026-12-07T11:00', 77, 0),
+  ];
+  const morning = windowIcon(hours, 6, 12);
+  assert.strictEqual(morning.code, 77, 'hour 11 is closer to the window middle (9) than hour 6');
+  assert.strictEqual(morning.labelKey, 'weather.snow');
+
+  // A later hour with a higher severity still wins over a nearer tie.
+  const mixed = [
+    hour('2026-12-07T09:00', 71, 0),
+    hour('2026-12-07T11:00', 95, 0),
+  ];
+  assert.strictEqual(windowIcon(mixed, 6, 12).code, 95);
+});
+
+test('windowIcon returns null for an empty window', () => {
+  const hours = [
+    hour('2026-12-07T00:00', 71, 0),
+    hour('2026-12-07T05:00', 71, 0),
+    hour('2026-12-07T12:00', 71, 0),
+    hour('2026-12-07T23:00', 71, 0),
+  ];
+  assert.deepStrictEqual(windowIcon(hours, 6, 12), { code: null, labelKey: null });
+  assert.deepStrictEqual(windowIcon([], 6, 12), { code: null, labelKey: null });
+
+  // Unknown weather codes inside the window contribute nothing.
+  assert.deepStrictEqual(
+    windowIcon([hour('2026-12-07T08:00', 7, 0)], 6, 12),
+    { code: null, labelKey: null }
+  );
+});
+
+test('processForecast groups hourly data by local day', () => {
+  const hourly = [
+    ...dayHours('2026-12-07', 0.5, 71),
+    ...dayHours('2026-12-08', 0.25, 0),
+  ];
+  const raw = {
+    timezone: 'Europe/Vienna',
+    hourly,
+    daily: [
+      { date: '2026-12-07', tMin: -6, tMax: 2, snowfallSumCm: 99 },
+      { date: '2026-12-08', tMin: -3, tMax: 5, snowfallSumCm: 0 },
+    ],
+  };
+
+  const days = processForecast(raw);
+  assert.strictEqual(days.length, 2);
+  assert.strictEqual(days[0].date, '2026-12-07');
+  assert.strictEqual(days[0].snowfallCm, 12, 'hourly sum is authoritative over the daily value');
+  assert.strictEqual(days[1].snowfallCm, 6);
+  assert.strictEqual(days[0].tMin, -6);
+  assert.strictEqual(days[0].tMax, 2);
+  assert.strictEqual(days[0].morning.code, 71);
+  assert.strictEqual(days[0].afternoon.code, 71);
+  assert.strictEqual(days[1].morning.code, 0);
+  assert.strictEqual(days[1].afternoon.code, 0);
+  assert.strictEqual(days[0].freezingLevelM, null);
+});
+
+test('processForecast tolerates missing hourly data', () => {
+  const days = processForecast({
+    timezone: 'Europe/Vienna',
+    hourly: [],
+    daily: [{ date: '2026-12-07', tMin: -4, tMax: 1, snowfallSumCm: 5 }],
+  });
+
+  assert.strictEqual(days.length, 1);
+  assert.strictEqual(days[0].snowfallCm, 0);
+  assert.strictEqual(days[0].freezingLevelM, null);
+  assert.strictEqual(days[0].morning.code, null);
+  assert.strictEqual(days[0].morning.labelKey, null);
+  assert.strictEqual(days[0].afternoon.code, null);
+
+  assert.deepStrictEqual(processForecast({}), [], 'a forecast without daily entries is empty');
+});
+
+test('freshSnowWindowCm sums exactly the requested window', () => {
+  const hourly = [
+    ...dayHours('2026-12-07', 0.5, 71),   // 24 h x 0.5 cm = 12 cm
+    ...dayHours('2026-12-08', 0.25, 71),  // 6 cm
+    ...dayHours('2026-12-09', 0.75, 71),  // 18 cm
+    hour('2026-12-10T00:00', 71, 5),      // exactly at the 72 h window end
+  ];
+  const from = '2026-12-07T00:00';
+
+  assert.strictEqual(freshSnowWindowCm(hourly, from, 24), 12);
+  assert.strictEqual(freshSnowWindowCm(hourly, from, 72), 36, 'the hour at the window end is excluded');
+  assert.strictEqual(freshSnowWindowCm(hourly, '2026-12-10T00:00', 24), 5, 'a window starting at that hour includes it');
+});
+
+test('freshSnowWindowCm returns 0 when no snow falls in the window', () => {
+  const hourly = dayHours('2026-12-07', 0, 61);
+  assert.strictEqual(freshSnowWindowCm(hourly, '2026-12-07T00:00', 24), 0);
+  assert.strictEqual(freshSnowWindowCm(hourly, '2026-12-08T00:00', 24), 0, 'window outside the data');
+  assert.strictEqual(freshSnowWindowCm([], '2026-12-07T00:00', 24), 0);
+});
+
+test('windowIcon label keys exist in both dictionaries', () => {
+  const codes = [0, 1, 2, 3, 45, 51, 71, 95];
+  for (const code of codes) {
+    const { labelKey } = windowIcon([hour('2026-12-07T09:00', code, 0)], 6, 12);
+    assert.ok(labelKey, `code ${code} must yield a label key`);
+    assert.ok(labelKey.startsWith('weather.'));
+    assert.ok(labelKey in de, `${labelKey} missing from the German dictionary`);
+    assert.ok(labelKey in en, `${labelKey} missing from the English dictionary`);
+  }
+});
+
 
 
 
