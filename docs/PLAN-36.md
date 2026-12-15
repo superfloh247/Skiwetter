@@ -30,7 +30,7 @@ _Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtas
 subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
 - [X] **36.1:** Full automated suite run and syntax checks -> `docs/PLAN-36.1.md` (target: `tests/integration.test.js`) — completed: 24 modules + sw.js syntax-clean, mocked suite 217 pass / 4 skipped, asset check 49 paths, live run 219 pass / 2 provider skips
-- [ ] **36.2:** SPEC §10 coverage checklist audit -> `docs/PLAN-36.2.md` (target: `docs/SPEC.md` §10, read-only)
+- [/] **36.2:** SPEC §10 coverage checklist audit -> `docs/PLAN-36.2.md` (target: `docs/SPEC.md` §10, read-only)
 - [ ] **36.3:** Manual browser verification at the fixed coordinate -> `docs/PLAN-36.3.md` (target: `index.html`)
 - [ ] **36.4:** iOS-specific behaviours documented as unverifiable -> `docs/PLAN-36.4.md` (target: `README.md`)
 - [ ] **36.5:** Deliverable hygiene audit (no plan references, no fabricated data, attribution, CSP) -> `docs/PLAN-36.5.md` (target: `index.html`)
