@@ -31,8 +31,8 @@ _Status markers: `[ ] Open`, `[/] In Progress`, `[X] Completed`. Only one subtas
 `In Progress` at a time. Run the Consistency Audit (PLAN.md §4) before starting any
 subtask. Statuses below mirror the `Current Status` field of each subtask file._
 
-- [/] **34.1:** README skeleton, Projektübersicht and Funktionen -> `docs/PLAN-34.1.md` (target: `README.md`)
-- [ ] **34.2:** Technologie und Architektur section -> `docs/PLAN-34.2.md` (target: `README.md`; prereq: 34.1)
+- [X] **34.1:** README skeleton, Projektübersicht and Funktionen -> `docs/PLAN-34.1.md` (target: `README.md`) — completed: README.md created with title, overview, Projektübersicht and Funktionen
+- [/] **34.2:** Technologie und Architektur section -> `docs/PLAN-34.2.md` (target: `README.md`; prereq: 34.1)
 - [ ] **34.3:** Datenquellen und APIs table -> `docs/PLAN-34.3.md` (target: `README.md`; prereq: 34.2)
 - [ ] **34.4:** Datenschutz section (which data goes to which third party) -> `docs/PLAN-34.4.md` (target: `README.md`; prereq: 34.3)
 - [ ] **34.5:** Lokale Entwicklung und Tests section -> `docs/PLAN-34.5.md` (target: `README.md`; prereq: 34.1)
