@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress _(mapping every SPEC §10 checklist item to a covering test)_
 - **Target File:** `docs/SPEC.md` §10 (read-only reference; audit recorded in section 6)
 - **Prerequisites:** PLAN-31, PLAN-32, PLAN-33
 
