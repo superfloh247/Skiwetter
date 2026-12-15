@@ -11,9 +11,9 @@ covered by Task 31; subtasks here must not duplicate those assertions.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(subtasks 32.1–32.8 completed; `tests/core.test.js`
-  created with geo, station filtering, selection, elevation, forecast, snow, persistence and
-  networking tests; 100 tests passing; 32.9 open)_
+- **Current Status:** [X] Completed _(all subtasks 32.1–32.9 completed; `tests/core.test.js`
+  holds 103 unit tests covering geo, station filtering, selection, elevation, forecast, snow,
+  persistence, networking and suite-level guards; `npm test` 146 pass / 4 skipped / 0 fail)_
 - **Target File:** `tests/core.test.js` (single file for all subtasks)
 - **Prerequisites:** PLAN-14, PLAN-15, PLAN-16, PLAN-17, PLAN-18, PLAN-08, PLAN-09
   (all `[X] Completed`); PLAN-31.1 for the shared helpers
@@ -43,7 +43,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **32.6:** Snow source priority, staleness and unit conversion unit tests -> `docs/PLAN-32.6.md` (target: `tests/core.test.js`; prereq: 31.1, 32.5) — completed: 13 tests, all passing
 - [X] **32.7:** Favorites persistence and TTL cache unit tests -> `docs/PLAN-32.7.md` (target: `tests/core.test.js`; prereq: 31.1) — completed: 16 tests, all passing
 - [X] **32.8:** Fetcher retry/timeout/429 and client normalization unit tests -> `docs/PLAN-32.8.md` (target: `tests/core.test.js`; prereq: 31.1) — completed: 21 tests, all passing
-- [/] **32.9:** SPEC §10 checklist mapping and core suite verification -> `docs/PLAN-32.9.md` (target: `tests/core.test.js`; prereq: 32.1–32.8)
+- [X] **32.9:** SPEC §10 checklist mapping and core suite verification -> `docs/PLAN-32.9.md` (target: `tests/core.test.js`; prereq: 32.1–32.8) — completed: suite verified green, checklist mapped, 3 guard tests added
 
 ## 2. Execution Results
 

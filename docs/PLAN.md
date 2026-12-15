@@ -71,7 +71,7 @@ _Current System State Dashboard. Status markers: `[ ] Open`, `[/] In Progress`,
 - [X] **Task 29:** iOS install hint → Target File: `js/ui/iosHint.js` → Implemented `initIosHint`, `isIosSafari`, `isStandalone` with persisted dismissal flag; `node --check js/ui/iosHint.js` passes.
 - [X] **Task 30:** Footer, attribution/about section, Ko-fi link → Target File: `js/ui/app.js` → Implemented `renderFooter()`/`renderAbout()` with six attributions, Ko-fi link from CONFIG and Leaflet licence link; `node --check js/ui/app.js` passes.
 - [X] **Task 31:** Fixed test coordinate integration tests (mocked + opt-in live) → Resolved: `tests/integration.test.js` now covers discovery, neighbouring-resort separation, sparse-area gaps, forecast/snow pipelines, fixture-coverage and no-network audits plus four `SKI_LIVE_TESTS=1` live tests; default run 43 pass / 4 skipped, live run 45 pass / 2 skipped. → Target File: `tests/integration.test.js` (split into atomic subtasks 31.1–31.7; registry: `docs/PLAN-31.md`, specs: `docs/PLAN-31.1.md` … `docs/PLAN-31.7.md`; all subtasks completed)
-- [/] **Task 32:** Core domain unit tests (geo, stations, forecast, snow, store) → Target File: `tests/core.test.js` (split into atomic subtasks 32.1–32.9; registry: `docs/PLAN-32.md`, specs: `docs/PLAN-32.1.md` … `docs/PLAN-32.9.md`)
+- [X] **Task 32:** Core domain unit tests (geo, stations, forecast, snow, store) → Resolved: `tests/core.test.js` holds 103 unit tests across geo clustering/scoring, station filtering, valley/summit/mid selection, elevation resolution and gap reporting, forecast aggregation, snow priority/staleness/conversion, favorites persistence, TTL cache, fetcher retry/timeout/429 and API client normalization, plus no-network, module-coverage and no-plan-reference guards; `npm test` 146 pass / 4 skipped / 0 fail. → Target File: `tests/core.test.js` (split into atomic subtasks 32.1–32.9; registry: `docs/PLAN-32.md`, specs: `docs/PLAN-32.1.md` … `docs/PLAN-32.9.md`; all subtasks completed)
 - [ ] **Task 33:** UI/behavior unit tests (theme, PTR, standalone, subpath, config) → Target File: `tests/ui.test.js` (split into atomic subtasks 33.1–33.7; registry: `docs/PLAN-33.md`, specs: `docs/PLAN-33.1.md` … `docs/PLAN-33.7.md`)
 - [ ] **Task 34:** README.md (entirely German) → Target File: `README.md` (split into atomic subtasks 34.1–34.9; registry: `docs/PLAN-34.md`, specs: `docs/PLAN-34.1.md` … `docs/PLAN-34.9.md`)
 - [ ] **Task 35:** CI workflow and GitHub Pages deployment verification → Target File: `.github/workflows/ci.yml` (split into atomic subtasks 35.1–35.5; registry: `docs/PLAN-35.md`, specs: `docs/PLAN-35.1.md` … `docs/PLAN-35.5.md`)
@@ -191,7 +191,8 @@ graph TD
 
 ## 6. Testing Strategy
 
-- Runner: Node built-in `node:test` via `npm test` (`node --test tests/`). No external
+- Runner: Node built-in `node:test` via `npm test` (`node --test tests/*.test.js`; a
+  directory argument is not accepted by the runner). No external
   dependencies for the regular suite.
 - Mocked tests use recorded fixtures in `tests/fixtures/` (real API responses from
   2026-12-08). The regular suite never touches public APIs.
