@@ -71,8 +71,7 @@ export function openPicker(container, handlers = {}) {
 
   // Initialize the map (Leaflet is loaded globally via a script tag in index.html).
   map = initMap(mapEl, (lat, lon) => {
-    selected = { lat, lon };
-    confirmBtn.disabled = false;
+    setMarker(lat, lon);
   });
 
   function setMarker(lat, lon) {

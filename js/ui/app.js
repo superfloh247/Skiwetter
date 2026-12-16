@@ -238,7 +238,8 @@ function renderFavoritesScreen() {
       showScreen('detail', { favoriteId: fav.id });
     },
     onAdd: () => {
-      startAddFlow();
+      // The add flow starts at the coordinate picker (SPEC §5.1/§5.3).
+      showScreen('picker');
     },
     onRemove: async (fav) => {
       const ok = await confirmDialog({
@@ -515,6 +516,10 @@ export async function initApp() {
     });
 
     document.addEventListener('languageChanged', () => {
+      // Number/date formatting follows the active language (js/ui/detail.js
+      // and js/ui/favorites.js read window.__skiLocale).
+      window.__skiLocale = getLanguage();
+      renderHeader(header);
       render();
       renderFooter();
     });

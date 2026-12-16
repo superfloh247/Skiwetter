@@ -17,22 +17,38 @@ const STATION_ROLE_KEYS = ['stations.valley', 'stations.mid', 'stations.summit']
  */
 export function renderFavorites(container, favs, results, handlers = {}) {
   container.textContent = '';
+
+  const list = document.createElement('div');
+  list.className = 'favorites-list';
+  if (Array.isArray(favs)) {
+    favs.forEach((fav, index) => {
+      list.appendChild(renderFavoriteCard(fav, results ? results[fav.id] : null, {
+        handlers,
+        index,
+        total: favs.length,
+      }));
+    });
+  }
+  container.appendChild(list);
+
+  // "Add favorite" is available on both the empty and the filled screen.
+  if (typeof handlers.onAdd === 'function') {
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'button primary favorites-add';
+    add.textContent = t('favorites.add');
+    add.addEventListener('click', () => {
+      handlers.onAdd();
+    });
+    container.appendChild(add);
+  }
+
   if (!Array.isArray(favs) || favs.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'empty-state';
     empty.textContent = t('favorites.empty');
     container.appendChild(empty);
-    return;
   }
-  const list = document.createElement('div');
-  list.className = 'favorites-list';
-  favs.forEach((fav, index) => {
-    list.appendChild(renderFavoriteCard(fav, results ? results[fav.id] : null, {
-      handlers,
-      index,
-      total: favs.length,
-    }));
-  });
   container.appendChild(list);
 }
 
