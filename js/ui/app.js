@@ -522,7 +522,7 @@ export async function initApp() {
     // Service-worker update hook: guarded dynamic import; module may not
     // exist yet. Kept as a guarded extension point.
     try {
-      const swHook = await import('../sw.js');
+      const swHook = await import('../../sw.js');
       if (swHook && typeof swHook.registerUpdatePrompt === 'function') {
         swHook.registerUpdatePrompt();
       }
