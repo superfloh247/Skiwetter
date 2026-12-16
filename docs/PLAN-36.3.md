@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress _(serving the repository root and verifying the app in the browser)_
 - **Target File:** `index.html` (verification target; fix only defects this check exposes)
 - **Prerequisites:** PLAN-36.1
 
