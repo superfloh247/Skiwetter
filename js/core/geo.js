@@ -271,8 +271,15 @@ function buildCandidate(component, lat, lon, geoHint) {
     containsCoordinate: area ? pointInGeometry(lat, lon, area) : false,
     score: 0,
     component: {
-      nodes: nodes.map((n) => ({ id: n.id, lat: n.lat, lon: n.lon, tags: n.tags || {} })),
+      nodes: nodes.map((n) => ({
+        type: 'node',
+        id: n.id,
+        lat: n.lat,
+        lon: n.lon,
+        tags: n.tags || {},
+      })),
       ways: liftWays.concat(pisteWays).map((w) => ({
+        type: 'way',
         id: w.id,
         tags: w.tags || {},
         nodes: w.nodes || [],

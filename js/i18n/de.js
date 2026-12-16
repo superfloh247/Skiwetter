@@ -150,6 +150,7 @@ export default {
   'about.geosphere': 'Schneeanalyse und Messstationen: GeoSphere Austria (CC BY 4.0)',
   'about.tiles': 'Kartenkacheln: © OpenStreetMap-Mitwirkende',
   'about.leaflet': 'Karte: Leaflet',
+  'about.leafletLicense': 'Lizenz',
   'about.modelledNote': 'Modellierte Schneehöhen sind Schätzungen und können von den tatsächlichen Verhältnissen abweichen.',
 
   // Dialogs

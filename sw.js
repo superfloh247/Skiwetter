@@ -78,7 +78,11 @@ self.addEventListener('install', (event) => {
         self.clients.matchAll({ type: 'window', includeUncontrolled: true })
       )
       .then((clients) => {
-        if (navigator.serviceWorker.controller) {
+        // `navigator.serviceWorker` is not exposed inside a module worker
+        // scope, so the previous controller is read from the registration
+        // instead: during install it is still the old worker (null on the
+        // very first install).
+        if (self.registration && self.registration.active) {
           for (const client of clients) {
             client.postMessage({ type: 'update-ready' });
           }
@@ -130,7 +134,10 @@ self.addEventListener('fetch', (event) => {
 // the update-ready message, then shows a localized reload prompt.
 export function registerUpdatePrompt() {
   if (!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.register(new URL('./sw.js', import.meta.url))
+  // sw.js uses ES-module syntax (this export), so it must be registered as a
+  // module worker; a classic registration fails to install and leaves the
+  // offline shell uncached.
+  navigator.serviceWorker.register(new URL('./sw.js', import.meta.url), { type: 'module' })
     .then((registration) => {
       registration.addEventListener('updatefound', () => {
         const worker = registration.installing;

@@ -74,10 +74,10 @@ export function renderFavoriteCard(fav, result, options = {}) {
 
   const actions = document.createElement('div');
   actions.className = 'favorite-card-actions';
-  actions.appendChild(makeIconButton(handlers.onMoveUp, 'favorites.moveUp', index > 0));
-  actions.appendChild(makeIconButton(handlers.onMoveDown, 'favorites.moveDown', index < total - 1));
-  actions.appendChild(makeIconButton(handlers.onRename, 'favorites.rename', true));
-  actions.appendChild(makeIconButton(handlers.onRemove, 'favorites.remove', true));
+  actions.appendChild(makeIconButton(handlers.onMoveUp, 'favorites.moveUp', index > 0, fav));
+  actions.appendChild(makeIconButton(handlers.onMoveDown, 'favorites.moveDown', index < total - 1, fav));
+  actions.appendChild(makeIconButton(handlers.onRename, 'favorites.rename', true, fav));
+  actions.appendChild(makeIconButton(handlers.onRemove, 'favorites.remove', true, fav));
   header.appendChild(actions);
   card.appendChild(header);
 
@@ -136,7 +136,7 @@ export function renderFavoriteCard(fav, result, options = {}) {
   return card;
 }
 
-function makeIconButton(handler, labelKey, enabled) {
+function makeIconButton(handler, labelKey, enabled, fav) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'icon-button';
@@ -147,7 +147,7 @@ function makeIconButton(handler, labelKey, enabled) {
   if (typeof handler === 'function') {
     button.addEventListener('click', (event) => {
       event.stopPropagation();
-      handler();
+      handler(fav);
     });
   }
   return button;

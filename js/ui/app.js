@@ -30,6 +30,7 @@ export const state = {
   favorites: [],
   results: {},
   selectedFavoriteId: null,
+  pickerOpen: false,
 };
 
 let mainEl = null;
@@ -157,9 +158,11 @@ function renderAbout() {
     const item = document.createElement('li');
     item.textContent = t(key);
     if (key === 'about.leaflet') {
+      // Path is relative to this module (js/ui/), so it resolves to the
+      // vendored license at the repository root.
       const licenceLink = document.createElement('a');
-      licenceLink.href = new URL('./vendor/leaflet/LICENSE', import.meta.url).href;
-      licenceLink.textContent = t('footer.attribution');
+      licenceLink.href = new URL('../../vendor/leaflet/LICENSE', import.meta.url).href;
+      licenceLink.textContent = t('about.leafletLicense');
       item.appendChild(licenceLink);
     }
     list.appendChild(item);
@@ -459,6 +462,7 @@ async function startAddFlow(coords) {
 
 export function showScreen(name, params) {
   state.screen = name;
+  state.pickerOpen = name === 'picker';
   if (ptrCleanup) {
     ptrCleanup();
     ptrCleanup = null;
@@ -478,7 +482,10 @@ export function showScreen(name, params) {
     pushHistory(name);
     renderDetailScreen();
   } else if (name === 'picker') {
-    pushHistory(name);
+    // The picker is transient: it does not add a history entry, so "Back"
+    // from the detail screen returns to the favorites list instead of
+    // re-opening the coordinate picker.
+    state.pickerOpen = true;
     renderPickerScreen();
   } else {
     // 'favorites' resets the history stack.
@@ -500,6 +507,9 @@ export async function initApp() {
       document,
       dictionaries: { de, en },
     });
+    // Number and date formatting follows the active app language, not the
+    // browser locale (js/ui/detail.js and js/ui/favorites.js read this).
+    window.__skiLocale = getLanguage();
     state.favorites = loadFavorites();
 
     const root = document.getElementById('app');

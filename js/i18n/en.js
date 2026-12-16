@@ -150,6 +150,7 @@ export default {
   'about.geosphere': 'Snow analysis and measurement stations: GeoSphere Austria (CC BY 4.0)',
   'about.tiles': 'Map tiles: © OpenStreetMap contributors',
   'about.leaflet': 'Map: Leaflet',
+  'about.leafletLicense': 'License',
   'about.modelledNote': 'Modelled snow depths are estimates and may differ from actual conditions.',
 
   // Dialogs
