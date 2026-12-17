@@ -174,7 +174,8 @@ Stable IDs.
   prevents accidental triggers; no concurrent refreshes (a refresh in progress ignores
   new pulls); clear loading indicator during pull/refresh and a brief completion
   feedback.
-- **REQ-PTR-02** A conventional refresh button exists in the header as an alternative.
+- **REQ-PTR-02** Refresh is reachable without a pull gesture: the detail screen has a
+  refresh action. The favorites header carries no refresh button.
 - **REQ-PTR-03** Refresh refreshes weather and snow data only — never geographic
   discovery. Each favorite refreshes independently (parallel per-favorite, but each
   favorite's requests are internally serialized); the UI never blocks.
@@ -328,9 +329,8 @@ ForecastDay = {
 
 ## 5. UI screens
 
-1. **Favorites (main):** header (app name, language selector, theme toggle, refresh
-   button), favorite cards, "Add favorite" button, footer (attributions, Ko-fi, about
-   link), iOS install hint (dismissible).
+1. **Favorites (main):** header (app name only), favorite cards, "Add favorite" button,
+   footer (attributions, Ko-fi, about link), iOS install hint (dismissible).
 2. **Resort detail:** station summary (3 cards: name, elevation, snow depth with
    kind/age), 7-day forecast with elevation tabs (Talstation/Mittelstation/Bergstation)
    on narrow screens, table columns: day, min/max, fresh snow, freezing level, morning,

@@ -60,17 +60,6 @@ function renderHeader(container) {
   const title = document.createElement('h1');
   title.textContent = t('app.title');
   container.appendChild(title);
-
-  const refreshButton = document.createElement('button');
-  refreshButton.type = 'button';
-  refreshButton.className = 'refresh-button';
-  refreshButton.setAttribute('aria-label', t('a11y.refresh'));
-  refreshButton.addEventListener('click', () => {
-    refreshAllIntoState(state.favorites).finally(() => {
-      render();
-    });
-  });
-  container.appendChild(refreshButton);
 }
 
 function renderFooter() {
