@@ -96,6 +96,18 @@ export function renderDetail(container, fav, result, handlers = {}) {
     panel.className = 'tab-panel';
     panel.hidden = i !== 0;
     panel.appendChild(renderForecastTable(entry.days, station));
+    if (typeof entry.cachedAt === 'number') {
+      // Cached response served offline or after a provider failure
+      // (REQ-NET-03): label it with the time it was fetched.
+      const stale = document.createElement('span');
+      stale.className = 'stale-badge';
+      stale.textContent = t('snow.stale');
+      panel.appendChild(stale);
+      const asOf = document.createElement('span');
+      asOf.className = 'forecast-asof';
+      asOf.textContent = t('snow.asOf', { time: formatTime(entry.cachedAt) });
+      panel.appendChild(asOf);
+    }
     tables.appendChild(panel);
   });
 

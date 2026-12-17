@@ -9,10 +9,24 @@
  */
 import { CONFIG } from '../config.js';
 import { fetchJson } from './fetcher.js';
-import { cacheGet, cacheSet } from '../core/cache.js';
+import { cacheGet, cacheGetStale, cacheSet, isOffline } from '../core/cache.js';
 
 const MODELS = ['best_match', 'icon_d2', 'icon_eu'];
 const ELEVATION_CACHE_DAYS = CONFIG.ttl.elevationDays;
+const FORECAST_CACHE_MS = CONFIG.ttl.forecastHours * 60 * 60 * 1000;
+
+// Cache helpers require `deps.now` as a callable; callers may inject a fixed
+// timestamp instead, so normalize once per call.
+function cacheDeps(deps) {
+  const now = typeof deps.now === 'function'
+    ? deps.now
+    : () => (typeof deps.now === 'number' ? deps.now : Date.now());
+  return { ...deps, now };
+}
+
+function forecastCacheKey({ lat, lon, elevation, days }) {
+  return `om-forecast-${lat.toFixed(3)}-${lon.toFixed(3)}-${elevation ?? 'na'}-${days}`;
+}
 
 /**
  * Look up the elevation for a coordinate (cached 30 days).
@@ -43,13 +57,30 @@ export async function fetchElevation(lat, lon, deps = {}) {
 
 /**
  * Fetch and normalize a 7-day forecast for a station position.
- * Tries models in order (best_match, icon_d2, icon_eu); throws only
- * when all fail (caller falls back to cache).
+ * Fresh cache entries are served first; when every model fails (offline or
+ * provider outage) the last cached response is returned so the UI can show it
+ * with its own timestamp. Throws only when nothing is cached.
  * @param {object} params { lat, lon, elevation, days }
- * @param {object} [deps] { fetchJson }
+ * @param {object} [deps] { fetchJson, storage, now }
  * @returns {Promise<object>} normalized forecast model
  */
 export async function fetchForecast({ lat, lon, elevation, days = 7 }, deps = {}) {
+  const key = forecastCacheKey({ lat, lon, elevation, days });
+  if (deps.offline ?? isOffline()) {
+    // Offline: no provider is attempted. Any cached response is served and
+    // marked with its fetch time so the UI can label it (REQ-NET-03).
+    const entry = cacheGetStale(key, cacheDeps(deps));
+    if (entry && entry.value) {
+      return { ...entry.value, cachedAt: entry.cachedAt };
+    }
+    throw new Error('Offline and no cached forecast available');
+  }
+
+  const cached = cacheGet(key, cacheDeps(deps));
+  if (cached && cached.value) {
+    return cached.value;
+  }
+
   const doFetch = deps.fetchJson || fetchJson;
   let lastError = null;
 
@@ -57,10 +88,19 @@ export async function fetchForecast({ lat, lon, elevation, days = 7 }, deps = {}
     try {
       const url = buildForecastUrl({ lat, lon, elevation, days, model });
       const raw = await doFetch(url);
-      return normalizeForecast(raw);
+      const normalized = normalizeForecast(raw);
+      cacheSet(key, normalized, FORECAST_CACHE_MS, cacheDeps(deps));
+      return normalized;
     } catch (err) {
       lastError = err;
     }
+  }
+
+  // Provider failure: fall back to the expired entry (SPEC §2.8 REQ-NET-03).
+  // `cachedAt` tells the UI the data is not current, so it can label it.
+  const stale = cacheGetStale(key, cacheDeps(deps));
+  if (stale && stale.value) {
+    return { ...stale.value, cachedAt: stale.cachedAt };
   }
   throw lastError;
 }

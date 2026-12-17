@@ -10,7 +10,7 @@
 import { CONFIG } from '../config.js';
 import { findNearestStation, fetchSnowgridDepth, fetchSynop } from '../api/geosphere.js';
 import { fetchForecast } from '../api/openMeteo.js';
-import { cacheGet, cacheSet } from './cache.js';
+import { cacheGet, cacheGetStale, cacheSet, isOffline } from './cache.js';
 
 const HOUR_MS = 3600 * 1000;
 
@@ -36,6 +36,9 @@ export async function fetchStationSnow(station, deps = {}) {
   const getSnowgrid = deps.fetchSnowgridDepth || fetchSnowgridDepth;
   const getSynop = deps.fetchSynop || fetchSynop;
   const getForecast = deps.fetchForecast || fetchForecast;
+  // Offline: no provider is attempted; expired cache entries are served and
+  // flagged stale so the UI can show "as of {timestamp}" (REQ-NET-03).
+  const offline = deps.offline ?? isOffline();
 
   const candidates = [];
 
@@ -45,18 +48,26 @@ export async function fetchStationSnow(station, deps = {}) {
     station.coordinate.lon,
     station.elevation
   );
+  const synopKey = synopStation ? `snow-synop-${synopStation.id}` : null;
   if (synopStation) {
-    const cached = cacheGet(`snow-synop-${synopStation.id}`, cacheDeps(deps));
-    let synop = cached && cached.value ? cached.value : null;
-    if (!synop) {
-      try {
-        synop = await getSynop(synopStation.id, deps);
-        if (synop) {
-          cacheSet(`snow-synop-${synopStation.id}`, synop,
-            CONFIG.ttl.snowHours * HOUR_MS, cacheDeps(deps));
+    let synop = null;
+    if (offline) {
+      const entry = cacheGetStale(synopKey, cacheDeps(deps));
+      synop = entry && entry.value ? entry.value : null;
+    } else {
+      const cached = cacheGet(synopKey, cacheDeps(deps));
+      synop = cached && cached.value ? cached.value : null;
+      if (!synop) {
+        try {
+          synop = await getSynop(synopStation.id, deps);
+          if (synop) {
+            cacheSet(synopKey, synop, CONFIG.ttl.snowHours * HOUR_MS, cacheDeps(deps));
+          }
+        } catch {
+          // Provider failure: serve the expired entry (REQ-NET-03).
+          const staleEntry = cacheGetStale(synopKey, cacheDeps(deps));
+          synop = staleEntry && staleEntry.value ? staleEntry.value : null;
         }
-      } catch {
-        synop = null;
       }
     }
     if (synop && typeof synop.depthCm === 'number' && synop.timestamp) {
@@ -73,24 +84,27 @@ export async function fetchStationSnow(station, deps = {}) {
   }
 
   // 2. SNOWGRID-CL analysis at the station coordinate.
-  const snowgridCached = cacheGet(
-    `snow-snowgrid-${station.coordinate.lat.toFixed(3)}-${station.coordinate.lon.toFixed(3)}`,
-    cacheDeps(deps)
-  );
-  let snowgrid = snowgridCached && snowgridCached.value ? snowgridCached.value : null;
-  if (!snowgrid) {
-    try {
-      snowgrid = await getSnowgrid(
-        station.coordinate.lat, station.coordinate.lon, deps
-      );
-      if (snowgrid) {
-        cacheSet(
-          `snow-snowgrid-${station.coordinate.lat.toFixed(3)}-${station.coordinate.lon.toFixed(3)}`,
-          snowgrid, CONFIG.ttl.snowHours * HOUR_MS, cacheDeps(deps)
+  const snowgridKey =
+    `snow-snowgrid-${station.coordinate.lat.toFixed(3)}-${station.coordinate.lon.toFixed(3)}`;
+  let snowgrid = null;
+  if (offline) {
+    const entry = cacheGetStale(snowgridKey, cacheDeps(deps));
+    snowgrid = entry && entry.value ? entry.value : null;
+  } else {
+    const snowgridCached = cacheGet(snowgridKey, cacheDeps(deps));
+    snowgrid = snowgridCached && snowgridCached.value ? snowgridCached.value : null;
+    if (!snowgrid) {
+      try {
+        snowgrid = await getSnowgrid(
+          station.coordinate.lat, station.coordinate.lon, deps
         );
+        if (snowgrid) {
+          cacheSet(snowgridKey, snowgrid, CONFIG.ttl.snowHours * HOUR_MS, cacheDeps(deps));
+        }
+      } catch {
+        const staleEntry = cacheGetStale(snowgridKey, cacheDeps(deps));
+        snowgrid = staleEntry && staleEntry.value ? staleEntry.value : null;
       }
-    } catch {
-      snowgrid = null;
     }
   }
   if (snowgrid && typeof snowgrid.depthCm === 'number' && snowgrid.timestamp) {
@@ -106,29 +120,32 @@ export async function fetchStationSnow(station, deps = {}) {
   }
 
   // 3. Open-Meteo hourly snow_depth (modelled) at coordinate + elevation.
-  const omCached = cacheGet(
-    `snow-om-${station.coordinate.lat.toFixed(3)}-${station.coordinate.lon.toFixed(3)}-${station.elevation ?? 'na'}`,
-    cacheDeps(deps)
-  );
-  let om = omCached && omCached.value ? omCached.value : null;
-  if (!om) {
-    try {
-      const forecast = await getForecast({
-        lat: station.coordinate.lat,
-        lon: station.coordinate.lon,
-        elevation: station.elevation,
-        days: 1,
-      }, deps);
-      const latest = latestSnowDepth(forecast);
-      if (latest) {
-        om = latest;
-        cacheSet(
-          `snow-om-${station.coordinate.lat.toFixed(3)}-${station.coordinate.lon.toFixed(3)}-${station.elevation ?? 'na'}`,
-          om, CONFIG.ttl.snowModelHours * HOUR_MS, cacheDeps(deps)
-        );
+  const omKey =
+    `snow-om-${station.coordinate.lat.toFixed(3)}-${station.coordinate.lon.toFixed(3)}-${station.elevation ?? 'na'}`;
+  let om = null;
+  if (offline) {
+    const entry = cacheGetStale(omKey, cacheDeps(deps));
+    om = entry && entry.value ? entry.value : null;
+  } else {
+    const omCached = cacheGet(omKey, cacheDeps(deps));
+    om = omCached && omCached.value ? omCached.value : null;
+    if (!om) {
+      try {
+        const forecast = await getForecast({
+          lat: station.coordinate.lat,
+          lon: station.coordinate.lon,
+          elevation: station.elevation,
+          days: 1,
+        }, deps);
+        const latest = latestSnowDepth(forecast);
+        if (latest) {
+          om = latest;
+          cacheSet(omKey, om, CONFIG.ttl.snowModelHours * HOUR_MS, cacheDeps(deps));
+        }
+      } catch {
+        const staleEntry = cacheGetStale(omKey, cacheDeps(deps));
+        om = staleEntry && staleEntry.value ? staleEntry.value : null;
       }
-    } catch {
-      om = null;
     }
   }
   if (om && typeof om.depthCm === 'number' && om.timestamp) {

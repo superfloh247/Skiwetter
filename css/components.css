@@ -245,6 +245,7 @@
 
 .snow-source,
 .snow-asof,
+.forecast-asof,
 .snow-nodata-hint {
   display: block;
   font-size: var(--font-size-xs);

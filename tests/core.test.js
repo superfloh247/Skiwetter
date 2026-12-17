@@ -1261,6 +1261,75 @@ test('the modelled reading is cached under its own TTL key', async () => {
   assert.strictEqual(calls.forecast, 2);
 });
 
+test('fetchStationSnow serves expired cache entries when providers fail', async () => {
+  // First call populates the cache; afterwards every provider fails.
+  const { deps, calls } = snowDeps({
+    station: { id: '11345', name: 'Messstation Nord' },
+    synop: { depthCm: 24, timestamp: hoursAgoIso(1) },
+    snowgrid: { depthCm: 18, timestamp: hoursAgoIso(1) },
+    forecast: MODEL_FORECAST,
+  });
+
+  await fetchStationSnow(snowStation(), deps);
+
+  // Past every cache TTL *and* every freshness threshold so cacheGet misses,
+  // every provider fails, and the cached reading must be shown as stale.
+  deps.now = SNOW_NOW + 40 * 3600 * 1000;
+  deps.fetchSynop = async () => { calls.synop += 1; throw new Error('offline'); };
+  deps.fetchSnowgridDepth = async () => { calls.snowgrid += 1; throw new Error('offline'); };
+  deps.fetchForecast = async () => { calls.forecast += 1; throw new Error('offline'); };
+
+  const result = await fetchStationSnow(snowStation(), deps);
+  assert.strictEqual(result.reading.kind, 'measured', 'the cached SYNOP reading is served');
+  assert.strictEqual(result.reading.depthCm, 24);
+  assert.strictEqual(result.stale, true, 'cached data is flagged stale');
+  assert.strictEqual(typeof result.reading.ageHours, 'number');
+});
+
+test('fetchStationSnow offline serves cached readings without touching providers', async () => {
+  const online = snowDeps({
+    station: { id: '11345', name: 'Messstation Nord' },
+    synop: { depthCm: 24, timestamp: hoursAgoIso(1) },
+    snowgrid: { depthCm: 18, timestamp: hoursAgoIso(1) },
+    forecast: MODEL_FORECAST,
+  });
+  await fetchStationSnow(snowStation(), online.deps);
+
+  // Offline: providers must never be called, expired entries are still served.
+  const calls = { synop: 0, snowgrid: 0, forecast: 0 };
+  const deps = {
+    storage: online.storage,
+    now: SNOW_NOW + 40 * 3600 * 1000,
+    offline: true,
+    findNearestStation: () => ({ id: '11345', name: 'Messstation Nord' }),
+    fetchSynop: async () => { calls.synop += 1; return { depthCm: 99, timestamp: hoursAgoIso(0) }; },
+    fetchSnowgridDepth: async () => { calls.snowgrid += 1; return { depthCm: 99, timestamp: hoursAgoIso(0) }; },
+    fetchForecast: async () => { calls.forecast += 1; return MODEL_FORECAST; },
+  };
+
+  const result = await fetchStationSnow(snowStation(), deps);
+  assert.strictEqual(calls.synop, 0, 'no SYNOP request while offline');
+  assert.strictEqual(calls.snowgrid, 0, 'no SNOWGRID request while offline');
+  assert.strictEqual(calls.forecast, 0, 'no Open-Meteo request while offline');
+  assert.strictEqual(result.reading.depthCm, 24, 'the cached value is shown');
+  assert.strictEqual(result.stale, true);
+});
+
+test('fetchStationSnow offline without cache reports no data instead of inventing one', async () => {
+  const deps = {
+    storage: makeFakeStorage(),
+    now: SNOW_NOW,
+    offline: true,
+    findNearestStation: () => ({ id: '11345', name: 'Messstation Nord' }),
+    fetchSynop: async () => ({ depthCm: 24, timestamp: hoursAgoIso(1) }),
+    fetchSnowgridDepth: async () => ({ depthCm: 18, timestamp: hoursAgoIso(1) }),
+    fetchForecast: async () => MODEL_FORECAST,
+  };
+
+  const result = await fetchStationSnow(snowStation(), deps);
+  assert.deepStrictEqual(result, { reading: null, stale: false });
+});
+
 test('SOURCE_LABELS maps kinds to i18n keys', () => {
   assert.deepStrictEqual(Object.keys(SOURCE_LABELS), ['measured', 'analysis', 'modelled']);
   assert.ok(Object.isFrozen(SOURCE_LABELS));
@@ -1826,6 +1895,92 @@ test('fetchForecast throws the last error when every model fails', async () => {
     (err) => err.message === 'failure 3'
   );
   assert.strictEqual(attempts, 3);
+});
+
+test('fetchForecast caches the normalized response and reuses it while fresh', async () => {
+  const storage = makeFakeStorage();
+  const clock = makeFakeClock(1_000_000);
+  const urls = [];
+  const deps = {
+    storage,
+    now: clock.now,
+    fetchJson: async (url) => {
+      urls.push(url);
+      return loadFixture('open-meteo-forecast-best-match');
+    },
+  };
+
+  const params = { lat: BASE_LAT, lon: BASE_LON, elevation: 1189, days: 7 };
+  const first = await fetchForecast(params, deps);
+  const second = await fetchForecast(params, deps);
+
+  assert.strictEqual(urls.length, 1, 'the fresh cache entry is reused');
+  assert.deepStrictEqual(second, first);
+  assert.ok(Object.keys(storage.dump()).some((k) => k.includes('om-forecast-')),
+    'the forecast is cached under a versioned key');
+
+  // Past the forecast TTL the provider is queried again (REQ-NET-02).
+  clock.advance(CONFIG.ttl.forecastHours * 60 * 60 * 1000 + 1);
+  await fetchForecast(params, deps);
+  assert.strictEqual(urls.length, 2, 'expired entries trigger a new request');
+});
+
+test('fetchForecast serves the expired cache entry when every model fails', async () => {
+  const storage = makeFakeStorage();
+  const clock = makeFakeClock(1_000_000);
+  const deps = {
+    storage,
+    now: clock.now,
+    fetchJson: async () => loadFixture('open-meteo-forecast-best-match'),
+  };
+
+  const params = { lat: BASE_LAT, lon: BASE_LON, elevation: 1189, days: 7 };
+  const cached = await fetchForecast(params, deps);
+
+  clock.advance(CONFIG.ttl.forecastHours * 60 * 60 * 1000 + 1);
+  deps.fetchJson = async () => { throw new Error('offline'); };
+
+  const served = await fetchForecast(params, deps);
+  assert.deepStrictEqual(served.hourly, cached.hourly, 'cached hourly data survives');
+  assert.deepStrictEqual(served.daily, cached.daily, 'cached daily data survives');
+  assert.strictEqual(served.cachedAt, 1_000_000, 'the fetch time is reported for the UI label');
+});
+
+test('fetchForecast offline returns cached data without requesting providers', async () => {
+  const storage = makeFakeStorage();
+  const clock = makeFakeClock(1_000_000);
+  const urls = [];
+  const deps = {
+    storage,
+    now: clock.now,
+    fetchJson: async (url) => {
+      urls.push(url);
+      return loadFixture('open-meteo-forecast-best-match');
+    },
+  };
+
+  const params = { lat: BASE_LAT, lon: BASE_LON, elevation: 1189, days: 7 };
+  await fetchForecast(params, deps);
+
+  const offlineDeps = {
+    storage,
+    now: clock.now,
+    offline: true,
+    fetchJson: async (url) => { urls.push(url); return loadFixture('open-meteo-forecast-best-match'); },
+  };
+  const served = await fetchForecast(params, offlineDeps);
+
+  assert.strictEqual(urls.length, 1, 'offline must not request any model');
+  assert.strictEqual(served.cachedAt, 1_000_000);
+});
+
+test('fetchForecast offline without cache throws instead of inventing data', async () => {
+  await assert.rejects(
+    fetchForecast(
+      { lat: BASE_LAT, lon: BASE_LON, elevation: 1189 },
+      { storage: makeFakeStorage(), offline: true, fetchJson: async () => ({}) }
+    )
+  );
 });
 
 test('fetchElevation returns the first elevation value and caches it', async () => {

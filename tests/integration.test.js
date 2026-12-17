@@ -963,6 +963,73 @@ test('refreshFavorite records per-station errors independently', async () => {
   assert.strictEqual(result.snowReadings[1].reading.kind, 'measured');
 });
 
+test('refreshFavorite offline serves cached forecast and snow without provider calls', async () => {
+  _resetRefreshState();
+  // Real clients with injected fetch/storage so the cache path is exercised.
+  const storage = makeFakeStorage();
+  const clock = makeFakeClock('2026-12-08T12:00:00Z');
+  const calls = { forecast: 0, synop: 0, snowgrid: 0 };
+
+  const onlineDeps = {
+    storage,
+    now: clock.now,
+    fetchJson: async () => { calls.forecast += 1; return loadFixture('open-meteo-forecast-best-match'); },
+    fetchSynop: async () => { calls.synop += 1; return { depthCm: 42, timestamp: SYNOP_TIMESTAMP }; },
+    fetchSnowgridDepth: async () => { calls.snowgrid += 1; return { depthCm: 35, timestamp: SNOWGRID_TIMESTAMP }; },
+    findNearestStation: () => ({ id: '11704', name: 'Teststation' }),
+  };
+  await refreshFavorite({ id: 'fav-offline', stations: [stationFixture] }, onlineDeps);
+
+  // Offline afterwards, past every TTL: providers must never be reached and
+  // the cached forecast/snow are served with their fetch time (REQ-NET-03).
+  // Past every cache TTL and freshness threshold, so cached data must be
+  // served flagged as stale rather than re-requested.
+  clock.advance(40 * 60 * 60 * 1000);
+  const offlineDeps = {
+    ...onlineDeps,
+    offline: true,
+    fetchJson: async () => { calls.forecast += 1; return loadFixture('open-meteo-forecast-best-match'); },
+    fetchSynop: async () => { calls.synop += 1; return { depthCm: 99, timestamp: SYNOP_TIMESTAMP }; },
+    fetchSnowgridDepth: async () => { calls.snowgrid += 1; return { depthCm: 99, timestamp: SNOWGRID_TIMESTAMP }; },
+  };
+
+  const result = await refreshFavorite({ id: 'fav-offline', stations: [stationFixture] }, offlineDeps);
+
+  // Two online calls: the 7-day forecast plus the modelled snow depth (days: 1).
+  assert.strictEqual(calls.forecast, 2, 'no forecast request while offline');
+  assert.strictEqual(calls.synop, 1, 'no SYNOP request while offline');
+  assert.strictEqual(calls.snowgrid, 1, 'no SNOWGRID request while offline');
+  assert.strictEqual(result.errors.length, 0, 'cached data is not reported as an error');
+  assert.strictEqual(result.forecastDays[0].days.length, 7, 'cached forecast rows survive');
+  assert.strictEqual(result.forecastDays[0].cachedAt, Date.parse('2026-12-08T12:00:00Z'),
+    'the cached fetch time is carried to the UI');
+  assert.strictEqual(result.snowReadings[0].reading.depthCm, 42, 'cached snow depth is shown');
+  assert.strictEqual(result.snowReadings[0].stale, true, 'cached snow is flagged stale');
+});
+
+test('refreshFavorite offline without cache reports errors instead of inventing data', async () => {
+  _resetRefreshState();
+  // Real clients, empty cache, offline: nothing is fetched and nothing is invented.
+  const deps = {
+    storage: makeFakeStorage(),
+    now: makeFakeClock('2026-12-08T12:00:00Z').now,
+    offline: true,
+    fetchJson: async () => { throw new Error('offline'); },
+    fetchSynop: async () => ({ depthCm: 42, timestamp: SYNOP_TIMESTAMP }),
+    fetchSnowgridDepth: async () => ({ depthCm: 35, timestamp: SNOWGRID_TIMESTAMP }),
+    findNearestStation: () => ({ id: '11704', name: 'Teststation' }),
+  };
+
+  const result = await refreshFavorite({ id: 'fav-cold', stations: [stationFixture] }, deps);
+
+  assert.strictEqual(result.forecastDays[0].days, null);
+  assert.strictEqual(result.forecastDays[0].cachedAt, null);
+  assert.strictEqual(result.snowReadings[0].reading, null);
+  assert.strictEqual(result.snowReadings[0].stale, false);
+  assert.strictEqual(result.errors.length, 1, 'the missing forecast is reported');
+  assert.strictEqual(result.errors[0].type, 'forecast');
+});
+
 test('refreshAll refreshes favorites without concurrent overlap', async () => {
   _resetRefreshState();
 

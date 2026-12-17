@@ -36,12 +36,18 @@ export async function refreshFavorite(fav, deps = {}) {
         elevation: station.elevation,
         days: 7,
       }, deps);
-      forecastDays.push({ stationId: station.id, days: processForecast(raw) });
+      // A `cachedAt` marker means the provider call failed (or the device is
+      // offline) and the cached response was served instead (REQ-NET-03).
+      forecastDays.push({
+        stationId: station.id,
+        days: processForecast(raw),
+        cachedAt: typeof raw.cachedAt === 'number' ? raw.cachedAt : null,
+      });
       if (!firstHourly && raw && Array.isArray(raw.hourly)) {
         firstHourly = raw.hourly;
       }
     } catch (err) {
-      forecastDays.push({ stationId: station.id, days: null });
+      forecastDays.push({ stationId: station.id, days: null, cachedAt: null });
       errors.push({ stationId: station.id, type: 'forecast', message: String(err && err.message || err) });
     }
 

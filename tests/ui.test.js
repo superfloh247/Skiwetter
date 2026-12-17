@@ -37,7 +37,7 @@ import {
 import de from '../js/i18n/de.js';
 import en from '../js/i18n/en.js';
 import { installGlobals, makeFakeDocument, makeFakeMatchMedia, makeFakeStorage, TEST_COORDINATE } from './helpers.js';
-import { renderForecastTable, renderStationCard } from '../js/ui/detail.js';
+import { renderDetail, renderForecastTable, renderStationCard } from '../js/ui/detail.js';
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -1068,6 +1068,51 @@ test('zero and negative snow depths render without a leading minus', () => {
     return card.querySelector('.station-snow-depth').textContent;
   });
   assert.ok(!zero.includes('-'), 'a zero depth renders without a minus sign');
+});
+
+test('cached forecast and offline snow readings are labelled with their timestamp', () => {
+  const station = { id: 'n1', name: 'Teststation', elevation: 1200, coordinate: TEST_COORDINATE };
+  const fav = { id: 'f1', name: 'Testgebiet', stations: [station] };
+  const cachedAt = Date.parse('2026-12-08T10:00:00Z');
+  const result = {
+    fetchedAt: cachedAt,
+    forecastDays: [{
+      stationId: 'n1',
+      cachedAt,
+      days: [{ date: '2026-12-08', tMin: -3, tMax: 2, snowfallCm: 4, freezingLevelM: 1400,
+        morning: { code: 71, labelKey: 'weather.snow' }, afternoon: { code: 3, labelKey: 'weather.cloudy' } }],
+    }],
+    snowReadings: [{
+      stationId: 'n1',
+      stale: true,
+      reading: { depthCm: 12, kind: 'modelled', source: 'Open-Meteo', timestamp: '2026-12-08T10:00', stale: true },
+    }],
+  };
+
+  const rendered = renderWithLocale('de', (document) => {
+    const container = document.createElement('div');
+    renderDetail(container, fav, result, {});
+    return container;
+  });
+
+  // Snow card: stale badge plus the "as of" label (REQ-NET-03).
+  assert.ok(rendered.querySelector('.stale-badge'), 'the stale badge is rendered');
+  assert.strictEqual(rendered.querySelector('.snow-asof').textContent,
+    t('snow.asOf', { time: new Intl.DateTimeFormat('de', { hour: '2-digit', minute: '2-digit' }).format(new Date('2026-12-08T10:00')) }));
+
+  // Forecast panel: served from cache, so it carries its own stale badge and label.
+  const panel = rendered.querySelector('.tab-panel');
+  assert.ok(panel.querySelector('.stale-badge'), 'the cached forecast is marked stale');
+  assert.ok(panel.querySelector('.forecast-asof'), 'the cached forecast shows its fetch time');
+  assert.ok(panel.querySelector('.forecast-table'), 'the cached rows are still rendered');
+
+  // A fresh forecast carries no such labels.
+  const fresh = renderWithLocale('de', (document) => {
+    const container = document.createElement('div');
+    renderDetail(container, fav, { ...result, forecastDays: [{ stationId: 'n1', days: result.forecastDays[0].days }] }, {});
+    return container;
+  });
+  assert.strictEqual(fresh.querySelector('.forecast-asof'), null, 'fresh data is not labelled as cached');
 });
 
 test('storage failures do not break theme application', () => {

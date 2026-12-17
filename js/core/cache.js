@@ -7,6 +7,17 @@ export const CACHE_PREFIX = 'ski-cache-';
 const VERSION_KEY = 'ski-cache-version';
 const CACHE_VERSION = '1';
 
+/**
+ * Whether the browser reports a network connection. `undefined` (older
+ * engines, tests without a navigator) is treated as online so providers are
+ * still attempted.
+ * @returns {boolean}
+ */
+export function isOffline() {
+  return typeof globalThis.navigator !== 'undefined'
+    && globalThis.navigator.onLine === false;
+}
+
 function getStorage(deps) {
   return deps.storage || globalThis.localStorage;
 }
