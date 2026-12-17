@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress _(deliverable hygiene audit: plan refs, innerHTML, CSP, attributions, licences)_
 - **Target File:** `index.html` (audit target; fix only violations found here)
 - **Prerequisites:** PLAN-34, PLAN-36.2
 
