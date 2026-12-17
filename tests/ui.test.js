@@ -12,19 +12,15 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 
 import {
-  THEME_MODES,
   THEME_STORAGE_KEY,
-  cycleTheme,
   getTheme,
   initTheme,
   resolveTheme,
-  setTheme,
 } from '../js/ui/theme.js';
 import { PTR_THRESHOLD_PX, setupPullToRefresh } from '../js/ui/ptr.js';
 import { DISMISS_KEY, initIosHint, isIosSafari, isStandalone } from '../js/ui/iosHint.js';
 import {
   DEFAULT_LANGUAGE,
-  STORAGE_KEY,
   SUPPORTED_LANGUAGES,
   applyTranslations,
   detectLanguage,
@@ -63,44 +59,45 @@ function themeDeps({ dark = false, initial = {} } = {}) {
   };
 }
 
-test('resolveTheme maps modes to the resolved theme', () => {
-  assert.strictEqual(resolveTheme('dark', false), 'dark');
-  assert.strictEqual(resolveTheme('light', true), 'light');
-  assert.strictEqual(resolveTheme('auto', true), 'dark');
-  assert.strictEqual(resolveTheme('auto', false), 'light');
-  assert.deepStrictEqual([...THEME_MODES], ['auto', 'light', 'dark']);
+test('resolveTheme maps the system preference to a theme', () => {
+  assert.strictEqual(resolveTheme(true), 'dark');
+  assert.strictEqual(resolveTheme(false), 'light');
 });
 
-test('initTheme applies the persisted mode', () => {
-  const deps = themeDeps({ dark: true, initial: { [THEME_STORAGE_KEY]: 'dark' } });
+test('initTheme applies the system scheme', () => {
+  const dark = themeDeps({ dark: true });
+  assert.strictEqual(initTheme(dark), 'dark');
+  assert.strictEqual(dark.document.documentElement.getAttribute('data-theme'), 'dark');
 
-  assert.strictEqual(initTheme(deps), 'dark');
-  assert.strictEqual(deps.document.documentElement.getAttribute('data-theme'), 'dark');
-
-  // A persisted light mode wins even when the system prefers dark.
-  const light = themeDeps({ dark: true, initial: { [THEME_STORAGE_KEY]: 'light' } });
+  const light = themeDeps({ dark: false });
   assert.strictEqual(initTheme(light), 'light');
   assert.strictEqual(light.document.documentElement.getAttribute('data-theme'), 'light');
 });
 
-test('initTheme falls back to auto for unknown stored values', () => {
-  const deps = themeDeps({ dark: false, initial: { [THEME_STORAGE_KEY]: 'sepia' } });
+test('initTheme removes the legacy stored theme', () => {
+  const deps = themeDeps({ dark: true, initial: { [THEME_STORAGE_KEY]: 'light' } });
 
-  assert.strictEqual(initTheme(deps), 'auto');
-  assert.strictEqual(deps.document.documentElement.getAttribute('data-theme'), 'light');
+  assert.strictEqual(initTheme(deps), 'dark', 'a stored choice must not override the system');
+  assert.strictEqual(deps.document.documentElement.getAttribute('data-theme'), 'dark');
+  assert.strictEqual(deps.storage.dump()[THEME_STORAGE_KEY], undefined, 'the legacy key is deleted');
 });
 
-test('initTheme applies the system scheme in auto mode', () => {
-  const dark = themeDeps({ dark: true });
-  assert.strictEqual(initTheme(dark), 'auto');
-  assert.strictEqual(dark.document.documentElement.getAttribute('data-theme'), 'dark');
+test('initTheme tolerates a failing storage', () => {
+  const failing = {
+    getItem() { throw new Error('storage evicted'); },
+    removeItem() { throw new Error('storage unavailable'); },
+  };
+  const deps = {
+    storage: failing,
+    matchMediaImpl: makeFakeMatchMedia({ '(prefers-color-scheme: dark)': true }),
+    document: makeFakeDocument(),
+  };
 
-  const light = themeDeps({ dark: false });
-  assert.strictEqual(initTheme(light), 'auto');
-  assert.strictEqual(light.document.documentElement.getAttribute('data-theme'), 'light');
+  assert.strictEqual(initTheme(deps), 'dark');
+  assert.strictEqual(deps.document.documentElement.getAttribute('data-theme'), 'dark');
 });
 
-test('auto mode reacts immediately to a system change', () => {
+test('the theme follows a system change without reload', () => {
   const deps = themeDeps({ dark: false });
   initTheme(deps);
   assert.strictEqual(deps.document.documentElement.getAttribute('data-theme'), 'light');
@@ -109,64 +106,18 @@ test('auto mode reacts immediately to a system change', () => {
   assert.strictEqual(
     deps.document.documentElement.getAttribute('data-theme'),
     'dark',
-    'auto mode must follow prefers-color-scheme without a reload'
+    'the theme must follow prefers-color-scheme without a reload'
   );
 
   deps.matchMediaImpl('(prefers-color-scheme: dark)').dispatch(false);
   assert.strictEqual(deps.document.documentElement.getAttribute('data-theme'), 'light');
 });
 
-test('explicit modes ignore system changes', () => {
-  const deps = themeDeps({ dark: false });
-  initTheme(deps);
-  setTheme('light', deps);
-
-  deps.matchMediaImpl('(prefers-color-scheme: dark)').dispatch(true);
-  assert.strictEqual(
-    deps.document.documentElement.getAttribute('data-theme'),
-    'light',
-    'an explicit mode must not follow the system'
-  );
-  assert.strictEqual(getTheme(), 'light');
-});
-
-test('setTheme persists the choice', () => {
-  const deps = themeDeps();
-  initTheme(deps);
-  setTheme('dark', deps);
-
-  assert.strictEqual(deps.storage.dump()[THEME_STORAGE_KEY], 'dark');
-  assert.strictEqual(deps.document.documentElement.getAttribute('data-theme'), 'dark');
-});
-
-test('setTheme ignores invalid modes', () => {
-  const deps = themeDeps({ initial: { [THEME_STORAGE_KEY]: 'light' } });
-  initTheme(deps);
-
-  assert.strictEqual(setTheme('blue', deps), 'light');
-  assert.strictEqual(getTheme(), 'light');
-  assert.strictEqual(deps.storage.dump()[THEME_STORAGE_KEY], 'light', 'invalid mode is not written');
-  assert.strictEqual(deps.document.documentElement.getAttribute('data-theme'), 'light');
-});
-
-test('cycleTheme walks auto → light → dark → auto', () => {
-  const deps = themeDeps();
-  initTheme(deps);
-
-  assert.strictEqual(cycleTheme(deps), 'light');
-  assert.strictEqual(deps.storage.dump()[THEME_STORAGE_KEY], 'light');
-  assert.strictEqual(cycleTheme(deps), 'dark');
-  assert.strictEqual(deps.storage.dump()[THEME_STORAGE_KEY], 'dark');
-  assert.strictEqual(cycleTheme(deps), 'auto');
-  assert.strictEqual(deps.storage.dump()[THEME_STORAGE_KEY], 'auto');
-  assert.strictEqual(getTheme(), 'auto');
-});
-
-test('getTheme reports the mode, not the resolved theme', () => {
+test('getTheme reports the applied theme', () => {
   const deps = themeDeps({ dark: true });
   initTheme(deps);
 
-  assert.strictEqual(getTheme(), 'auto');
+  assert.strictEqual(getTheme(), 'dark');
   assert.strictEqual(deps.document.documentElement.getAttribute('data-theme'), 'dark');
 });
 
@@ -694,14 +645,15 @@ test('no container means no hint', () => {
 /**
  * Run an i18n scenario against fresh deps and restore the module's global
  * state afterwards, so later UI suites keep translating in German.
+ * @param {object} [options] { navLocales, storage, doc }
  */
-function withI18n({ navLang = 'de-AT', initial = {}, storage, doc } = {}, run) {
-  const activeStorage = storage || makeFakeStorage(initial);
+function withI18n({ navLocales = ['de-AT'], storage, doc } = {}, run) {
+  const activeStorage = storage || makeFakeStorage();
   const document = doc || makeFakeDocument();
   const previousLanguage = getLanguage();
   initI18n({
     storage: activeStorage,
-    navigator: { language: navLang },
+    navigator: { languages: navLocales, language: navLocales[0] },
     document,
     dictionaries: { de, en },
   });
@@ -710,8 +662,8 @@ function withI18n({ navLang = 'de-AT', initial = {}, storage, doc } = {}, run) {
   } finally {
     registerDictionaries({ de, en });
     initI18n({
-      storage: makeFakeStorage({ [STORAGE_KEY]: previousLanguage }),
-      navigator: { language: 'de' },
+      storage: makeFakeStorage(),
+      navigator: { languages: ['de-AT'], language: 'de-AT' },
       document: makeFakeDocument(),
       dictionaries: { de, en },
     });
@@ -740,50 +692,60 @@ function interpolatableKey() {
   return key;
 }
 
-test('detectLanguage maps German variants to de', () => {
+test('detectLanguage maps browser locales to de or en', () => {
   assert.strictEqual(SUPPORTED_LANGUAGES.length, 2);
   assert.strictEqual(DEFAULT_LANGUAGE, 'de');
 
-  for (const navLang of ['de', 'de-AT', 'de-DE', 'DE-at', 'de-CH']) {
-    assert.strictEqual(detectLanguage(navLang), 'de', `${navLang} resolves to de`);
+  const nav = (languages, language) => ({ languages, language });
+
+  for (const locales of [['de'], ['de-AT'], ['de-DE', 'en-US'], ['DE-at'], ['en-US', 'de-CH']]) {
+    assert.strictEqual(detectLanguage(nav(locales, locales[0])), 'de', `${locales.join(', ')} resolves to de`);
   }
-  for (const navLang of ['en', 'en-US', 'fr', 'it', '', undefined, null]) {
-    assert.strictEqual(detectLanguage(navLang), 'en', `${navLang} resolves to en`);
+  for (const locales of [['en'], ['en-US'], ['fr'], ['it'], []]) {
+    assert.strictEqual(detectLanguage(nav(locales, locales[0] || '')), 'en', `${locales.join(', ')} resolves to en`);
   }
+  assert.strictEqual(detectLanguage(nav(undefined, undefined)), 'en', 'a missing navigator resolves to en');
+  assert.strictEqual(detectLanguage(null), 'en', 'a null navigator resolves to en');
 });
 
-test('initI18n persists the detected language', () => {
-  const { storage, result } = withI18n({ navLang: 'en-US' }, () => getLanguage());
+test('initI18n detects the language without persisting it', () => {
+  const { storage, result } = withI18n({ navLocales: ['en-US', 'fr'] }, () => getLanguage());
   assert.strictEqual(result, 'en');
-  assert.strictEqual(storage.getItem(STORAGE_KEY), 'en', 'the detection is persisted');
+  assert.deepStrictEqual(storage.dump(), {}, 'the browser language is not stored');
 });
 
-test('a persisted selection overrides detection', () => {
-  const { result } = withI18n({ navLang: 'en-US', initial: { [STORAGE_KEY]: 'de' } }, () => getLanguage());
-  assert.strictEqual(result, 'de', 'the stored choice wins over the browser language');
-});
-
-test('an invalid persisted value falls back to detection', () => {
-  const { storage, result } = withI18n({ navLang: 'en-US', initial: { [STORAGE_KEY]: 'xx' } }, () => getLanguage());
-  assert.strictEqual(result, 'en');
-  assert.strictEqual(storage.getItem(STORAGE_KEY), 'en', 'the invalid value is rewritten');
+test('initI18n removes a legacy stored language', () => {
+  const { storage, result } = withI18n(
+    { navLocales: ['en-US'], storage: makeFakeStorage({ 'ski-lang': 'de' }) },
+    () => getLanguage()
+  );
+  assert.strictEqual(result, 'en', 'the browser language wins over a legacy value');
+  assert.strictEqual(storage.getItem('ski-lang'), null, 'the legacy key is deleted');
 });
 
 test('initI18n sets the html lang attribute', () => {
-  const german = withI18n({ navLang: 'de-AT' }, (_s, doc) => doc.documentElement.getAttribute('lang'));
+  const german = withI18n({ navLocales: ['de-AT'] }, (_s, doc) => doc.documentElement.getAttribute('lang'));
   assert.strictEqual(german.result, 'de');
 
-  const english = withI18n({ navLang: 'en-US' }, (_s, doc) => doc.documentElement.getAttribute('lang'));
+  const english = withI18n({ navLocales: ['en-US'] }, (_s, doc) => doc.documentElement.getAttribute('lang'));
   assert.strictEqual(english.result, 'en');
 });
 
-test('setLanguage persists, updates lang and dispatches languageChanged', () => {
-  const { storage, document, result } = withI18n({ navLang: 'de-AT' }, () => {
+test('initI18n tolerates a failing storage', () => {
+  const failing = {
+    getItem() { throw new Error('storage unavailable'); },
+    removeItem() { throw new Error('storage unavailable'); },
+  };
+  const { result } = withI18n({ navLocales: ['en-US'], storage: failing }, () => getLanguage());
+  assert.strictEqual(result, 'en', 'detection still applies when storage fails');
+});
+
+test('setLanguage updates lang and dispatches languageChanged', () => {
+  const { document, result } = withI18n({ navLocales: ['de-AT'] }, () => {
     setLanguage('en');
     return getLanguage();
   });
   assert.strictEqual(result, 'en');
-  assert.strictEqual(storage.getItem(STORAGE_KEY), 'en');
   assert.strictEqual(document.documentElement.getAttribute('lang'), 'en');
 
   const changeEvents = document.events.filter((event) => event.type === 'languageChanged');
@@ -792,12 +754,11 @@ test('setLanguage persists, updates lang and dispatches languageChanged', () => 
 });
 
 test('setLanguage ignores unsupported languages', () => {
-  const { storage, document, result } = withI18n({ navLang: 'de-AT' }, () => {
+  const { document, result } = withI18n({ navLocales: ['de-AT'] }, () => {
     setLanguage('fr');
     return getLanguage();
   });
   assert.strictEqual(result, 'de', 'an unsupported language leaves the active one untouched');
-  assert.strictEqual(storage.getItem(STORAGE_KEY), 'de');
   assert.strictEqual(document.events.length, 0, 'no event is dispatched');
 });
 
@@ -806,7 +767,7 @@ test('t interpolates named parameters', () => {
   const placeholder = de[key].match(/\{(\w+)\}/)[1];
   const params = { [placeholder]: 'XYZ' };
 
-  withI18n({ navLang: 'de-AT' }, () => {
+  withI18n({ navLocales: ['de-AT'] }, () => {
     const german = t(key, params);
     assert.ok(german.includes('XYZ'), 'the German string is interpolated');
     assert.ok(!german.includes(`{${placeholder}}`), 'no placeholder survives');
@@ -830,7 +791,7 @@ test('t follows the active language', () => {
   const key = Object.keys(de).find((k) => de[k] !== en[k]);
   assert.ok(key, 'the dictionaries must differ somewhere');
 
-  withI18n({ navLang: 'de-AT' }, () => {
+  withI18n({ navLocales: ['de-AT'] }, () => {
     assert.strictEqual(t(key), de[key]);
     setLanguage('en');
     assert.strictEqual(t(key), en[key]);
@@ -842,7 +803,7 @@ test('applyTranslations fills text, aria-label and title', () => {
   const ariaKey = Object.keys(de).find((k) => k !== textKey && de[k] !== en[k]);
   const titleKey = Object.keys(de).find((k) => k !== textKey && k !== ariaKey && de[k] !== en[k]);
 
-  withI18n({ navLang: 'de-AT' }, (_s, doc) => {
+  withI18n({ navLocales: ['de-AT'] }, (_s, doc) => {
     const textNode = doc.createElement('span');
     textNode.setAttribute('data-i18n', textKey);
     const ariaNode = doc.createElement('button');
@@ -893,18 +854,6 @@ test('registerDictionaries swaps the active dictionary set', () => {
   }
 });
 
-test('storage failures do not break language selection', () => {
-  const failing = {
-    getItem() { throw new Error('storage unavailable'); },
-    setItem() { throw new Error('quota exceeded'); },
-  };
-  const { result } = withI18n({ navLang: 'en-US', storage: failing }, () => {
-    setLanguage('de');
-    return getLanguage();
-  });
-  assert.strictEqual(result, 'de', 'in-memory selection still applies');
-});
-
 // ---------------------------------------------------------------------------
 // Localized formatting
 // ---------------------------------------------------------------------------
@@ -926,8 +875,8 @@ function renderWithLocale(lang, render) {
   const restore = installGlobals({ document, window: { __skiLocale: lang } });
   const previousLanguage = getLanguage();
   initI18n({
-    storage: makeFakeStorage({ [STORAGE_KEY]: lang }),
-    navigator: { language: lang },
+    storage: makeFakeStorage(),
+    navigator: { languages: [lang], language: lang },
     document,
     dictionaries: { de, en },
   });
@@ -937,8 +886,8 @@ function renderWithLocale(lang, render) {
     restore();
     registerDictionaries({ de, en });
     initI18n({
-      storage: makeFakeStorage({ [STORAGE_KEY]: previousLanguage }),
-      navigator: { language: 'de' },
+      storage: makeFakeStorage(),
+      navigator: { languages: ['de-AT'], language: 'de-AT' },
       document: makeFakeDocument(),
       dictionaries: { de, en },
     });
@@ -999,7 +948,7 @@ test('unit labels come from the dictionary', () => {
     assert.ok(en[key].includes('{cm}'), `${key} interpolates centimetres in English`);
   }
 
-  withI18n({ navLang: 'de-AT' }, () => {
+  withI18n({ navLocales: ['de-AT'] }, () => {
     assert.strictEqual(t('snow.depthValue', { cm: 12 }), '12 cm');
     setLanguage('en');
     assert.strictEqual(t('snow.depthValue', { cm: 12 }), '12 cm');
@@ -1113,24 +1062,6 @@ test('cached forecast and offline snow readings are labelled with their timestam
     return container;
   });
   assert.strictEqual(fresh.querySelector('.forecast-asof'), null, 'fresh data is not labelled as cached');
-});
-
-test('storage failures do not break theme application', () => {
-  const failingStorage = {
-    getItem() { throw new Error('storage evicted'); },
-    setItem() { throw new Error('quota exceeded'); },
-  };
-  const deps = {
-    storage: failingStorage,
-    matchMediaImpl: makeFakeMatchMedia({ '(prefers-color-scheme: dark)': true }),
-    document: makeFakeDocument(),
-  };
-
-  assert.strictEqual(initTheme(deps), 'auto');
-  assert.strictEqual(deps.document.documentElement.getAttribute('data-theme'), 'dark');
-  assert.doesNotThrow(() => setTheme('dark', deps));
-  assert.strictEqual(getTheme(), 'dark');
-  assert.strictEqual(deps.document.documentElement.getAttribute('data-theme'), 'dark');
 });
 
 // ---------------------------------------------------------------------------

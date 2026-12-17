@@ -2,14 +2,14 @@
  * i18n infrastructure for Skiwetter.
  *
  * Central translation system with separate dictionaries (de.js / en.js).
- * German is the default; browser language detection runs on first visit
- * unless a selection is persisted in localStorage (key `ski-lang`), which
- * always overrides detection. Language switching happens without reload:
- * setLanguage() persists the choice, updates <html lang> and dispatches a
- * `languageChanged` event on the document so the UI can re-render.
+ * The language is decided by the browser alone: the ordered list of preferred
+ * locales decides German vs. English, and nothing is persisted, so a browser
+ * setting change takes effect on the next load. German is the fallback when
+ * no preferred locale is German.
  */
 
-export const STORAGE_KEY = 'ski-lang';
+/** Legacy key from earlier versions that stored a manual language choice. */
+const LEGACY_STORAGE_KEY = 'ski-lang';
 export const SUPPORTED_LANGUAGES = ['de', 'en'];
 export const DEFAULT_LANGUAGE = 'de';
 
@@ -18,48 +18,49 @@ let dictionaries = {};
 let deps = null;
 
 /**
- * Detect the language from a navigator.language string.
- * German (any variant) -> 'de', everything else -> 'en'.
- * @param {string} navLang e.g. 'de-AT', 'en-US'
+ * Detect the language from the browser's preferred locales.
+ * The first locale starting with `de` wins (de, de-DE, de-AT, de-CH, ...);
+ * everything else falls back to English.
+ * @param {object} nav navigator-compatible object with `languages` and `language`
  * @returns {'de'|'en'}
  */
-export function detectLanguage(navLang) {
-  if (typeof navLang === 'string' && navLang.toLowerCase().startsWith('de')) {
-    return 'de';
+export function detectLanguage(nav) {
+  const locales = [];
+  const list = nav && Array.isArray(nav.languages) ? nav.languages : [];
+  for (const locale of list) {
+    if (typeof locale === 'string') locales.push(locale.toLowerCase());
+  }
+  if (nav && typeof nav.language === 'string') locales.push(nav.language.toLowerCase());
+
+  for (const locale of locales) {
+    if (locale.startsWith('de')) return 'de';
   }
   return 'en';
 }
 
 /**
- * Initialize i18n. A persisted selection overrides detection;
- * otherwise the browser language is detected and persisted.
+ * Initialize i18n from the browser's preferred locales and set `<html lang>`.
+ * A `ski-lang` value left over from an older version is deleted, because the
+ * browser setting now decides.
  * @param {object} options
- * @param {Storage} options.storage localStorage-compatible
+ * @param {Storage} [options.storage] localStorage-compatible, used only to drop the legacy key
  * @param {object} options.navigator navigator-compatible
  * @param {Document} options.document document-compatible
  * @param {object} options.dictionaries { de: {...}, en: {...} }
  */
 export function initI18n({ storage, navigator: nav, document: doc, dictionaries: dicts }) {
-  deps = { storage, navigator: nav, document: doc };
+  deps = { document: doc };
   dictionaries = dicts || {};
 
-  let stored = null;
-  try {
-    stored = storage.getItem(STORAGE_KEY);
-  } catch {
-    stored = null;
-  }
-
-  if (stored && SUPPORTED_LANGUAGES.includes(stored)) {
-    currentLanguage = stored;
-  } else {
-    currentLanguage = detectLanguage(nav ? nav.language : '');
+  if (storage) {
     try {
-      storage.setItem(STORAGE_KEY, currentLanguage);
+      storage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       // Storage may be unavailable (private mode); detection still applies.
     }
   }
+
+  currentLanguage = detectLanguage(nav);
 
   if (doc && doc.documentElement) {
     doc.documentElement.setAttribute('lang', currentLanguage);
@@ -67,8 +68,9 @@ export function initI18n({ storage, navigator: nav, document: doc, dictionaries:
 }
 
 /**
- * Set the active language, persist it, update <html lang> and
- * dispatch a `languageChanged` event on the document.
+ * Apply a language programmatically (used by tests and by a browser locale
+ * change at runtime): updates `<html lang>` and dispatches `languageChanged`
+ * so the UI can re-render. Nothing is persisted.
  * @param {'de'|'en'} lang
  */
 export function setLanguage(lang) {
@@ -76,13 +78,6 @@ export function setLanguage(lang) {
     return;
   }
   currentLanguage = lang;
-  if (deps && deps.storage) {
-    try {
-      deps.storage.setItem(STORAGE_KEY, lang);
-    } catch {
-      // Ignore storage failures; in-memory language still applies.
-    }
-  }
   if (deps && deps.document && deps.document.documentElement) {
     deps.document.documentElement.setAttribute('lang', lang);
   }

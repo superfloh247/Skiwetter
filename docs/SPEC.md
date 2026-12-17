@@ -211,9 +211,11 @@ Stable IDs.
 
 ### 2.10 Internationalization
 
-- **REQ-I18N-01** German default; browser language detected on first visit (German →
-  de, otherwise en); visible language selector; instant switching without reload;
-  selection persisted in localStorage and always overrides detection.
+- **REQ-I18N-01** Browser decides: the ordered preferred locales
+  (`navigator.languages`, falling back to `navigator.language`) select the
+  language — the first locale starting with `de` → de, otherwise en. No
+  language selector in the UI and nothing persisted; a legacy `ski-lang` value
+  is removed at startup, so a browser setting change applies on the next load.
 - **REQ-I18N-02** Segelwetter-style i18n: `js/i18n/i18n.js` + `de.js` + `en.js`;
   `t(key)` lookup; `applyTranslations()` + custom event for dynamic re-render.
   No hardcoded user-visible strings in HTML or JS.
@@ -426,13 +428,15 @@ ForecastDay = {
 ```
 
 All components use these tokens only. Colors: Segelwetter-inspired palette with light
-and dark variants via `data-theme` attribute; system preference via `matchMedia` with
-immediate reaction; explicit choice persisted (`ski-theme`: auto|light|dark).
+and dark variants via `data-theme` attribute; the operating system decides through
+`matchMedia`, with immediate reaction to a change. Nothing is persisted — a legacy
+`ski-theme` value is removed at startup.
 
 ## 8. i18n details
 
-- Detection: `navigator.language` starts with `de` → de, else en; only when no
-  persisted selection (`ski-lang`).
+- Detection: the first entry of `navigator.languages` (or `navigator.language`)
+  starting with `de` → de, else en. No persisted selection; a legacy `ski-lang`
+  value is removed at startup.
 - `t(key, params)` with `{param}` interpolation; missing key → console warning +
   key itself in dev, never silently shown raw in production UI (completeness test
   prevents this).
@@ -470,11 +474,12 @@ immediate reaction; explicit choice persisted (`ski-theme`: auto|light|dark).
   snowfall unit conversion; freezing level vs snow line labeling; missing/stale snow;
   favorites persistence; PWA standalone detection; pull-to-refresh behavior; dark mode
   switching; subpath compatibility (relative URL resolution); attribution/config;
-  DE/EN completeness; key consistency; language detection; selection overriding
-  detection; persistence across restarts; localized formatting; no untranslated
+  DE/EN completeness; key consistency; language detection from the browser locale list;
+  removal of legacy stored language and theme; localized formatting; no untranslated
   strings; fixed test coordinate workflow.
-- Manual testing: integrated VS Code browser, mobile viewport, both themes, both
-  languages, fixed coordinate; iOS-specific behaviors documented as unverifiable.
+- Manual testing: integrated VS Code browser at iPhone 12 dimensions (390 x 844), both
+  system color schemes, both browser locales, fixed coordinate; iOS-specific behaviors
+  documented as unverifiable.
 
 ## 11. Deployment & CI
 

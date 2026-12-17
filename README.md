@@ -175,8 +175,6 @@ Die App schreibt folgende Einträge in `localStorage`:
 
 - `ski-favorites`: Favoriten mit Koordinaten, Skigebiet, Stationsdaten und manuell
   geändertem Namen oder Höhe.
-- `ski-theme`: gewähltes Theme (`auto`, `light` oder `dark`).
-- `ski-lang`: gewählte Sprache (`de` oder `en`).
 - `ski-cache-…`: gecachte API-Antworten mit ihrer Lebensdauer; `ski-cache-version` hält die
   Cache-Version und verwirft bei einer neuen App-Version die alten Einträge.
 - `ski-ios-hint-dismissed`: Merker, dass der iOS-Hinweis ausgeblendet wurde.
@@ -324,19 +322,23 @@ Manifest, in `index.html` und in den Stylesheets.
 
 ## Sprachen
 
-Deutsch ist die Standardsprache, Englisch ist über die Chips im Kopfbereich wählbar
-(`DE`/`EN`). Beim ersten Start wird die Sprache aus der Browser-Sprache erkannt; die bewusste
-Wahl wird in `localStorage` unter `ski-lang` gespeichert und beim nächsten Start wieder
-angewendet. Alle Texte stammen aus zwei Wörterbüchern unter `js/i18n/`, und die Testsuite prüft,
-dass beide Wörterbücher exakt die gleichen Schlüssel enthalten.
+Der Browser entscheidet: Die App liest die Liste der bevorzugten Sprachen
+(`navigator.languages`, sonst `navigator.language`) und wählt Deutsch, wenn eine
+davon mit `de` beginnt (z. B. `de-AT`, `de-DE`), sonst Englisch. Es gibt keinen
+Sprach-Schalter im UI und keine Speicherung der Sprache — ein `ski-lang`-Wert aus
+einer älteren Version wird beim Start entfernt. Ändert der Nutzer die
+Browser-Einstellung, gilt sie ab dem nächsten Laden. Alle Texte stammen aus zwei
+Wörterbüchern unter `js/i18n/`, und die Testsuite prüft, dass beide Wörterbücher
+exakt die gleichen Schlüssel enthalten.
 
 ## Themes
 
-Der Theme-Knopf im Kopfbereich schaltet durch drei Erscheinungsbilder: `auto`, `light` und
-`dark`. `auto` folgt der Systemeinstellung `prefers-color-scheme` sofort, ohne Neuladen, weil
-die App auf Änderungen der Media-Query reagiert. Die Wahl wird in `localStorage` unter
-`ski-theme` gespeichert. Ein Inline-Skript in `index.html` setzt das Theme **vor dem ersten
-Paint**, damit beim Start kein falsches Theme kurz aufblinkt.
+Das Betriebssystem entscheidet: Die App folgt `prefers-color-scheme`. Light ist der
+CSS-Standard, `data-theme="dark"` auf `<html>` aktiviert die dunkle Palette. Es gibt
+keinen Theme-Knopf im UI und keine Speicherung des Themes — ein `ski-theme`-Wert aus
+einer älteren Version wird beim Start entfernt. Die App reagiert sofort auf eine
+Änderung der Systemeinstellung, ohne Neuladen. Ein Inline-Skript in `index.html` setzt
+das Theme **vor dem ersten Paint**, damit beim Start kein falsches Theme kurz aufblinkt.
 
 Zum Aktualisieren genügt auf Touch-Geräten Pull-to-refresh: Ziehen am Listenanfang
 (`scrollTop` = 0) löst über die Schwelle von 80 px eine vollständige Aktualisierung aus. Unter

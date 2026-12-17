@@ -125,17 +125,6 @@ export default {
   'ios.hintShare': 'Teilen-Symbol',
   'ios.hintDismiss': 'Hinweis schließen',
 
-  // Theme
-  'theme.auto': 'Automatisch',
-  'theme.light': 'Hell',
-  'theme.dark': 'Dunkel',
-  'theme.label': 'Erscheinungsbild',
-
-  // Language
-  'lang.label': 'Sprache',
-  'lang.de': 'Deutsch',
-  'lang.en': 'English',
-
   // Footer / about
   'footer.attribution': 'Datenschutz',
   'footer.kofi': 'Unterstütze mich auf Ko-fi',

@@ -84,8 +84,7 @@
   cursor: not-allowed;
 }
 
-/* Header controls: theme toggle and refresh. */
-.theme-toggle,
+/* Header controls: refresh. */
 .refresh-button {
   display: inline-flex;
   align-items: center;
@@ -125,28 +124,6 @@
 .dialog-input:focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 1px;
-}
-
-/* ---- Chips ---- */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 44px;
-  padding: var(--space-1) var(--space-3);
-  font-size: var(--font-size-sm);
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  corner-shape: var(--corner-shape);
-  cursor: pointer;
-}
-
-.chip[aria-pressed="true"],
-.chip.active {
-  background: var(--color-primary);
-  color: var(--color-primary-text);
-  border-color: transparent;
 }
 
 /* ---- Badges ---- */

@@ -2,8 +2,8 @@
 // initTheme -> initI18n -> loadFavorites -> shell -> initial render,
 // then re-render on `languageChanged`.
 
-import { initTheme, getTheme, cycleTheme } from './theme.js';
-import { initI18n, getLanguage, setLanguage, SUPPORTED_LANGUAGES, t } from '../i18n/i18n.js';
+import { initTheme } from './theme.js';
+import { initI18n, getLanguage, t } from '../i18n/i18n.js';
 import de from '../i18n/de.js';
 import en from '../i18n/en.js';
 import {
@@ -60,31 +60,6 @@ function renderHeader(container) {
   const title = document.createElement('h1');
   title.textContent = t('app.title');
   container.appendChild(title);
-
-  const langGroup = document.createElement('div');
-  langGroup.className = 'lang-chips';
-  for (const lang of SUPPORTED_LANGUAGES) {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'chip';
-    chip.textContent = lang.toUpperCase();
-    chip.setAttribute('aria-pressed', String(getLanguage() === lang));
-    chip.addEventListener('click', () => {
-      setLanguage(lang);
-    });
-    langGroup.appendChild(chip);
-  }
-  container.appendChild(langGroup);
-
-  const themeButton = document.createElement('button');
-  themeButton.type = 'button';
-  themeButton.className = 'theme-toggle';
-  themeButton.textContent = t(`theme.${getTheme()}`);
-  themeButton.addEventListener('click', () => {
-    cycleTheme();
-    renderHeader(container);
-  });
-  container.appendChild(themeButton);
 
   const refreshButton = document.createElement('button');
   refreshButton.type = 'button';

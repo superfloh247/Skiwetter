@@ -125,17 +125,6 @@ export default {
   'ios.hintShare': 'Share icon',
   'ios.hintDismiss': 'Dismiss hint',
 
-  // Theme
-  'theme.auto': 'Automatic',
-  'theme.light': 'Light',
-  'theme.dark': 'Dark',
-  'theme.label': 'Appearance',
-
-  // Language
-  'lang.label': 'Language',
-  'lang.de': 'Deutsch',
-  'lang.en': 'English',
-
   // Footer / about
   'footer.attribution': 'Privacy',
   'footer.kofi': 'Support me on Ko-fi',

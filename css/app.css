@@ -4,12 +4,6 @@
    js/ui/detail.js and js/ui/picker.js.
    ============================================================ */
 
-/* ---- Header language chips ---- */
-.lang-chips {
-  display: flex;
-  gap: var(--space-1);
-}
-
 /* ---- Favorites screen ---- */
 .favorites-list {
   display: grid;
