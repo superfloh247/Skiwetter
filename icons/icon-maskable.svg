@@ -1,9 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#1565c0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Skiwetter">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2FB3F8"/>
+      <stop offset="0.55" stop-color="#0A78D6"/>
+      <stop offset="1" stop-color="#02459F"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Maskable icons are full-bleed; the motif stays inside the 80% safe zone. -->
+  <rect width="512" height="512" fill="url(#sky)"/>
   <g transform="translate(51.2 51.2) scale(0.8)">
-    <circle cx="380" cy="120" r="52" fill="#ffffff" opacity="0.9"/>
-    <path d="M60 400 L200 160 L290 320 L340 240 L452 400 Z" fill="#ffffff"/>
-    <path d="M200 160 L245 238 L222 226 L200 244 L178 226 L156 238 Z" fill="#bbdefb"/>
-    <path d="M340 240 L368 284 L352 276 L340 288 L328 276 L312 284 Z" fill="#bbdefb"/>
+    <circle cx="396" cy="104" r="42" fill="#FFD24C"/>
+    <g stroke="#FFD24C" stroke-width="10" stroke-linecap="round">
+      <line x1="396" y1="42" x2="396" y2="24"/>
+      <line x1="442" y1="58" x2="456" y2="44"/>
+      <line x1="458" y1="104" x2="476" y2="104"/>
+      <line x1="442" y1="150" x2="456" y2="164"/>
+      <line x1="350" y1="58" x2="336" y2="44"/>
+      <line x1="334" y1="104" x2="316" y2="104"/>
+    </g>
+    <path d="M232 118 q-30 0-30 22 q-22 4-22 22 q0 22 26 22 h70 q26 0 26-22 q0-18-20-22 q-4-22-24-22 z" fill="#FFFFFF"/>
+    <path d="M176 190 L262 340 L90 340 Z" fill="#FFFFFF"/>
+    <path d="M176 190 L204 244 L188 234 L176 250 L164 234 L148 244 Z" fill="#DCEBF7"/>
+    <path d="M330 222 L420 340 L240 340 Z" fill="#FFFFFF"/>
+    <path d="M330 222 L356 268 L342 258 L330 274 L318 258 L304 268 Z" fill="#DCEBF7"/>
+    <path d="M0 340 q66 18 134 10 q74-8 134 10 q68 16 138 4 q64-10 120 6 v162 h-512 z" fill="#FFFFFF"/>
+    <g stroke="#0A78D6" stroke-width="9" stroke-linecap="round" fill="none">
+      <path d="M112 448 L300 372"/>
+      <path d="M172 424 L172 406"/>
+      <path d="M236 398 L236 380"/>
+    </g>
+    <g fill="#0A78D6">
+      <circle cx="172" cy="402" r="8"/>
+      <circle cx="236" cy="376" r="8"/>
+    </g>
   </g>
 </svg>
