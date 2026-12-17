@@ -418,7 +418,7 @@ ForecastDay = {
 
 ```css
 :root {
-  --radius-sm: 8px; --radius-md: 14px; --radius-lg: 20px; --radius-xl: 28px;
+  --radius-sm: 12px; --radius-md: 14px; --radius-lg: 18px; --radius-xl: 24px;
   --corner-shape: round; /* upgraded to squircle via @supports */
 }
 @supports (corner-shape: squircle) {
@@ -426,6 +426,11 @@ ForecastDay = {
 }
 .card { border-radius: var(--radius-lg); corner-shape: var(--corner-shape); }
 ```
+
+Spacing rhythm follows Segelwetter: 16px card padding, 12px grid gaps, 16px between
+cards, 16px below the header. The header is a centered bar with a flat shadow line,
+the footer is centered and muted. Surfaces stay opaque light cards — no gradients,
+no translucent panels, no `backdrop-filter`.
 
 All components use these tokens only. Colors: Segelwetter-inspired palette with light
 and dark variants via `data-theme` attribute; the operating system decides through
