@@ -19,8 +19,9 @@ let deps = null;
 
 /**
  * Detect the language from the browser's preferred locales.
- * The first locale starting with `de` wins (de, de-DE, de-AT, de-CH, ...);
- * everything else falls back to English.
+ * The ordered preference list `navigator.languages` decides; `navigator.language`
+ * is used only when no list is available. The first locale starting with `de`
+ * wins (de, de-DE, de-AT, de-CH, ...); everything else falls back to English.
  * @param {object} nav navigator-compatible object with `languages` and `language`
  * @returns {'de'|'en'}
  */
@@ -30,7 +31,9 @@ export function detectLanguage(nav) {
   for (const locale of list) {
     if (typeof locale === 'string') locales.push(locale.toLowerCase());
   }
-  if (nav && typeof nav.language === 'string') locales.push(nav.language.toLowerCase());
+  if (locales.length === 0 && nav && typeof nav.language === 'string') {
+    locales.push(nav.language.toLowerCase());
+  }
 
   for (const locale of locales) {
     if (locale.startsWith('de')) return 'de';

@@ -260,10 +260,15 @@ function renderTodaySummary(days) {
     box.appendChild(none);
     return box;
   }
+  // A window without any weather code has no label: fall back to the
+  // neutral cloudy label instead of translating a null key.
+  const morningLabel = today.morning && today.morning.labelKey
+    ? today.morning.labelKey
+    : 'weather.cloudy';
   const icon = document.createElement('span');
   icon.className = 'weather-icon';
   icon.setAttribute('role', 'img');
-  icon.setAttribute('aria-label', t('a11y.weatherIcon', { condition: t(today.morning ? today.morning.labelKey : 'weather.cloudy') }));
+  icon.setAttribute('aria-label', t('a11y.weatherIcon', { condition: t(morningLabel) }));
   icon.textContent = weatherEmoji(today.morning ? today.morning.code : null);
   box.appendChild(icon);
   const text = document.createElement('span');
@@ -273,7 +278,7 @@ function renderTodaySummary(days) {
     : '–';
   text.textContent = t('favorites.forecastSummary', {
     temp,
-    weather: today.morning ? t(today.morning.labelKey) : t('weather.cloudy'),
+    weather: t(morningLabel),
   });
   box.appendChild(text);
   return box;

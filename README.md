@@ -35,8 +35,8 @@ offline weiter funktioniert.
 - Pull-to-Refresh: Ziehen nach unten aktualisiert die Daten, nur am Seitenanfang und
   oberhalb einer Schwelle.
 - Offline-Betrieb über einen Service Worker mit versioniert App-Shell-Cache.
-- Theme-Umschaltung zwischen Auto, Hell und Dunkel, inklusive Reaktion auf das Systemtheme.
-- Sprachumschaltung zwischen Deutsch und Englisch; die Sprache wird gespeichert.
+- Theme folgt automatisch den Systemeinstellungen und reagiert sofort auf Änderungen.
+- Sprache folgt automatisch den Browser-Einstellungen; es wird nichts gespeichert.
 - Hinweis zur PWA-Installation auf iOS, einmalig ausblendbar.
 
 ## Technologie

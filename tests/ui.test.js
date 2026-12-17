@@ -34,6 +34,7 @@ import de from '../js/i18n/de.js';
 import en from '../js/i18n/en.js';
 import { installGlobals, makeFakeDocument, makeFakeMatchMedia, makeFakeStorage, TEST_COORDINATE } from './helpers.js';
 import { renderDetail, renderForecastTable, renderStationCard } from '../js/ui/detail.js';
+import { renderFavoriteCard } from '../js/ui/favorites.js';
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -708,6 +709,25 @@ test('detectLanguage maps browser locales to de or en', () => {
   assert.strictEqual(detectLanguage(null), 'en', 'a null navigator resolves to en');
 });
 
+test('detectLanguage follows the preference list, not navigator.language', () => {
+  // navigator.language is the runtime locale; the ordered preference list wins.
+  assert.strictEqual(
+    detectLanguage({ languages: ['en-US', 'en'], language: 'de-DE' }),
+    'en',
+    'an English preference list stays English even with a German runtime locale'
+  );
+  assert.strictEqual(
+    detectLanguage({ languages: ['de-AT', 'en-US'], language: 'en-US' }),
+    'de',
+    'a German preference first wins over an English runtime locale'
+  );
+  assert.strictEqual(
+    detectLanguage({ languages: [], language: 'de-DE' }),
+    'de',
+    'navigator.language is used only when no preference list exists'
+  );
+});
+
 test('initI18n detects the language without persisting it', () => {
   const { storage, result } = withI18n({ navLocales: ['en-US', 'fr'] }, () => getLanguage());
   assert.strictEqual(result, 'en');
@@ -1062,6 +1082,34 @@ test('cached forecast and offline snow readings are labelled with their timestam
     return container;
   });
   assert.strictEqual(fresh.querySelector('.forecast-asof'), null, 'fresh data is not labelled as cached');
+});
+
+test('a today summary without a weather code falls back to the cloudy label', () => {
+  // A forecast window can hold no weather code, which leaves `labelKey` null.
+  // Translating that key would warn and print the literal "null".
+  const fav = { id: 'f1', name: 'Testgebiet', stations: [{ id: 'n1', name: 'Teststation', elevation: 1200, coordinate: TEST_COORDINATE }] };
+  const result = {
+    fetchedAt: Date.parse('2026-12-08T10:00:00Z'),
+    forecastDays: [{
+      stationId: 'n1',
+      days: [{ date: '2026-12-08', tMin: -3, tMax: 2, snowfallCm: 4, freezingLevelM: 1400,
+        morning: { code: null, labelKey: null }, afternoon: { code: null, labelKey: null } }],
+    }],
+  };
+
+  const { value, warnings } = captureWarnings(() => renderWithLocale('de', () => {
+    const card = renderFavoriteCard(fav, result, {});
+    return {
+      summary: card.querySelector('.favorite-summary-text').textContent,
+      aria: card.querySelector('.weather-icon').getAttribute('aria-label'),
+    };
+  }));
+
+  assert.strictEqual(warnings.length, 0, 'no missing-key warning is emitted');
+  assert.ok(!value.summary.includes('null'), 'the summary never shows the literal "null"');
+  assert.strictEqual(value.summary, t('favorites.forecastSummary', { temp: '-3…2', weather: t('weather.cloudy') }));
+  assert.ok(!value.aria.includes('null'), 'the icon label never shows the literal "null"');
+  assert.strictEqual(value.aria, t('a11y.weatherIcon', { condition: t('weather.cloudy') }));
 });
 
 // ---------------------------------------------------------------------------

@@ -236,6 +236,7 @@ function makeElement(tagName) {
     parentNode: null,
     style: {},
     hidden: false,
+    dataset: {},
     children,
     listeners,
     classList: {
