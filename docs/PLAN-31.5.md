@@ -70,7 +70,6 @@ test('sparse area reports missing elevation', async () => { /* ... */ });
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Appended a "Sparse-area gap reporting" section to `tests/integration.test.js` between the Seefeld

@@ -54,7 +54,6 @@ Global invariants: German prose in the README; honest unverifiable reporting.
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:** Documentation-only subtask; no production code was touched.
   The seven iOS behaviours listed in §3 were diffed against the existing documentation.

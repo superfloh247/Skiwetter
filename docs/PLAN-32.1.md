@@ -75,7 +75,6 @@ function way(id, nodeIds, tags, geometry) { /* -> Overpass way element */ }
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Created `tests/core.test.js` (first file of the core unit suite) with nine `node:test`

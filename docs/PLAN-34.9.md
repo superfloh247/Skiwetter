@@ -62,7 +62,6 @@ grep -n "ko-fi.com/florian500" README.md
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:** Verification-only pass over the finished `README.md` (334 lines,
   16 headings). A Python script compared the README against the repository: every path in inline

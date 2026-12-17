@@ -70,7 +70,6 @@ function station(id, elevation, lat, lon, opts = {}) { /* -> Station object */ }
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Appended a station-selection section to `tests/core.test.js` with eight `node:test`

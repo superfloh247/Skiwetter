@@ -88,7 +88,6 @@ import { makeFakeStorage, makeFakeClock } from './helpers.js';
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:** Appended a seventh section to `tests/core.test.js` covering
   `js/core/store.js` and `js/core/cache.js` with 16 tests (79 total in the file). Two local

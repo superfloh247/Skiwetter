@@ -72,7 +72,6 @@ const SAMPLE_DATE = new Date('2026-12-08T07:30:00Z');
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Appended a localized-formatting section to `tests/ui.test.js` (9 new `node:test` cases, no

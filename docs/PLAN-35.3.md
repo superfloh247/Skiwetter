@@ -69,7 +69,6 @@ checkout), deploy gated on a green build and on `main`.
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:** Appended a second job `deploy` to `.github/workflows/ci.yml`
   directly after the existing `build` job, leaving `build` untouched. The job declares

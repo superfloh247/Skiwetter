@@ -57,7 +57,6 @@ python3 -m http.server 8000   # then open http://localhost:8000/
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Manual verification log (observed in the browser, coordinate 47.14550, 9.75989):**
   1. **Picker map loads** — PASS. `.picker-map` renders with Leaflet attribution

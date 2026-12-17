@@ -85,7 +85,6 @@ function hour(time, weatherCode, snowfallCm, freezingLevelM) { /* -> normalized 
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Appended a forecast section to `tests/core.test.js` with thirteen `node:test` cases

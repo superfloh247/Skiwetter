@@ -65,7 +65,6 @@ documents.
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:** Appended three H2 sections to `README.md` after
   `## Deployment auf GitHub Pages` (README grew from 252 to 292 lines): `## Als App

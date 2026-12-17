@@ -62,7 +62,6 @@ test('filterRelevantStations keeps every passenger-relevant aerialway type', () 
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Appended a station-filtering section to `tests/core.test.js` with seven `node:test`

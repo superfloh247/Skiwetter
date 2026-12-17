@@ -74,7 +74,6 @@ function iosNav(userAgent, standalone = false) { /* -> navigator-like object */ 
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Appended a standalone-detection / iOS-hint section to `tests/ui.test.js` (11 new `node:test`

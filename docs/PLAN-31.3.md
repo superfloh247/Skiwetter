@@ -110,7 +110,6 @@ const stationFixture = { /* Station shape from js/core/stations.js */ };
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Appended a "Weather pipeline" section to `tests/integration.test.js` (no production code touched). New

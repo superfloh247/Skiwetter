@@ -85,7 +85,6 @@ function i18nDeps({ navLang = 'de-AT', initial = {} } = {}) { /* -> { storage, n
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Appended an i18n-behaviour section to `tests/ui.test.js` (14 new `node:test` cases, no production

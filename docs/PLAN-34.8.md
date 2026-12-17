@@ -68,7 +68,6 @@ Global invariants: German prose; licence strings copied from the vendored files 
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:** Appended two H2 sections to `README.md` after `## Themes`
   (README grew from 292 to 334 lines): `## Lizenzen und Quellenangaben` and

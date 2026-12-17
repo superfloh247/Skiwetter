@@ -93,7 +93,6 @@ function touch(clientY) { /* -> { touches: [{ clientY }], cancelable: true, prev
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Appended a pull-to-refresh section to `tests/ui.test.js` (12 new `node:test` cases, no production

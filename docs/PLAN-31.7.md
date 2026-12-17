@@ -58,7 +58,6 @@ test('default integration run performs no network calls', () => { /* fetch spy c
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Verification-only subtask. Added five tests to `tests/integration.test.js` (inserted after the

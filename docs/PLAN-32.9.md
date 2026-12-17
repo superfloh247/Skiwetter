@@ -62,7 +62,6 @@ test('every core module is exercised by the core suite', () => { /* scan imports
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Verification-only subtask. `tests/core.test.js` gained a final "Suite-level verification"

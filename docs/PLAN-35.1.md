@@ -63,7 +63,6 @@ const missing = /* paths that do not exist */;
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:** Created `scripts/check-assets.mjs` as a dependency-free ES module
   using only `node:fs` (`readFileSync`, `existsSync`, `statSync`, `readdirSync`), `node:path`

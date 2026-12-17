@@ -73,7 +73,6 @@ function themeDeps({ dark = false, initial = {} } = {}) { /* -> { storage, match
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Created `tests/ui.test.js` (the Task 33 deliverable) with eleven theme tests. It imports

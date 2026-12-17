@@ -71,7 +71,6 @@ test('live discovery at the fixed coordinate', { skip: LIVE ? false : 'SKI_LIVE_
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Appended an opt-in "live" section to `tests/integration.test.js` after the mocked weather-pipeline

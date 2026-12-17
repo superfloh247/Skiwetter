@@ -71,7 +71,6 @@ test('resolveElevations prefers the OSM ele tag', async () => { /* ... */ });
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:**
   Appended an elevation/gap section to `tests/core.test.js` with twelve `node:test`

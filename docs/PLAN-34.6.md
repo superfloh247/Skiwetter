@@ -55,7 +55,6 @@ Global invariants: German prose; no invented deployment steps.
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:** Appended the H2 section `## Deployment auf GitHub Pages` to
   `README.md` immediately after `## Tests` (README grew from 227 to 252 lines). Five German

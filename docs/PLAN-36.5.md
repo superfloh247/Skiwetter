@@ -62,7 +62,6 @@ grep -rn "node_modules" js
 
 ## 6. Execution Results & Documentation (To be filled out by the Developer Agent)
 
-<!-- THE DEVELOPER AGENT MUST POPULATE THIS ENTIRE SECTION EXTENSIVELY UPON TASK COMPLETION -->
 
 - **Implementation Details:** Audit-only subtask over the deliverables (`index.html`, `css/`,
   `js/`, `sw.js`, `manifest.webmanifest`, `README.md`, `vendor/`, `fonts/`, `tests/`,
