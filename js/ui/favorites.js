@@ -1,6 +1,6 @@
 // Favorites list screen: renders favorite cards with snow depth per station,
 // 24 h/72 h fresh snow and today's forecast summary. DOM APIs only — OSM data
-// is never inserted via innerHTML.
+// is never inserted as raw markup.
 
 import { t } from '../i18n/i18n.js';
 import { freshSnowWindowCm } from '../core/forecast.js';
