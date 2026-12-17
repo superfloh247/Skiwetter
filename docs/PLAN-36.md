@@ -32,7 +32,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **36.1:** Full automated suite run and syntax checks -> `docs/PLAN-36.1.md` (target: `tests/integration.test.js`) — completed: 24 modules + sw.js syntax-clean, mocked suite 217 pass / 4 skipped, asset check 49 paths, live run 219 pass / 2 provider skips
 - [X] **36.2:** SPEC §10 coverage checklist audit -> `docs/PLAN-36.2.md` (target: `docs/SPEC.md` §10, read-only) — completed: all 26 items mapped to named tests; freezing-level labelling and attribution rendering documented as gaps checked manually
 - [X] **36.3:** Manual browser verification at the fixed coordinate -> `docs/PLAN-36.3.md` (target: `index.html`) — completed: picker/candidate/detail/theme/language/offline/375×667/attributions all observed in the browser; REQ-NET-03 cached-data fallback implemented, iOS-only behaviour and live providers recorded as not verifiable here
-- [ ] **36.4:** iOS-specific behaviours documented as unverifiable -> `docs/PLAN-36.4.md` (target: `README.md`)
+- [/] **36.4:** iOS-specific behaviours documented as unverifiable -> `docs/PLAN-36.4.md` (target: `README.md`)
 - [ ] **36.5:** Deliverable hygiene audit (no plan references, no fabricated data, attribution, CSP) -> `docs/PLAN-36.5.md` (target: `index.html`)
 - [ ] **36.6:** Task registry reconciliation and final consistency audit -> `docs/PLAN-36.6.md` (target: `docs/PLAN.md`)
 

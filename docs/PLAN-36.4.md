@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress _(documenting iOS behaviours that cannot be verified without an iOS device)_
 - **Target File:** `README.md` (append a short German subsection if any behaviour is missing
   from the documentation)
 - **Prerequisites:** PLAN-34.7, PLAN-34.8, PLAN-36.3
