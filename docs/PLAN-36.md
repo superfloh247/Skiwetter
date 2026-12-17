@@ -11,7 +11,7 @@ audits deliverable hygiene. It must not introduce new features.
 
 ## 0. Task-Level Metadata
 
-- **Current Status:** [/] In Progress _(36.1–36.5 completed; 36.6 open)_
+- **Current Status:** [/] In Progress _(36.1–36.5 completed; 36.6 in progress)_
 - **Target File:** `docs/SPEC.md` §10 (read-only reference); verification results are
   recorded in each subtask's section 6
 - **Prerequisites:** PLAN-31, PLAN-32, PLAN-33, PLAN-34, PLAN-35 (all suites, README and CI
@@ -34,7 +34,7 @@ subtask. Statuses below mirror the `Current Status` field of each subtask file._
 - [X] **36.3:** Manual browser verification at the fixed coordinate -> `docs/PLAN-36.3.md` (target: `index.html`) — completed: picker/candidate/detail/theme/language/offline/375×667/attributions all observed in the browser; REQ-NET-03 cached-data fallback implemented, iOS-only behaviour and live providers recorded as not verifiable here
 - [X] **36.4:** iOS-specific behaviours documented as unverifiable -> `docs/PLAN-36.4.md` (target: `README.md`) — completed: all seven iOS behaviours listed; icon, safe-area and status-bar were undocumented and are now covered in a German README subsection plus API-RESEARCH §8, all marked as unverified because no iOS device exists here
 - [X] **36.5:** Deliverable hygiene audit (no plan references, no fabricated data, attribution, CSP) -> `docs/PLAN-36.5.md` (target: `index.html`) — completed: plan refs, innerHTML, CSP hosts, attributions, licences, dependencies, tracking and geolocation all audited; only a comment mentioning innerHTML needed rewording
-- [ ] **36.6:** Task registry reconciliation and final consistency audit -> `docs/PLAN-36.6.md` (target: `docs/PLAN.md`)
+- [/] **36.6:** Task registry reconciliation and final consistency audit -> `docs/PLAN-36.6.md` (target: `docs/PLAN.md`)
 
 ## 2. Execution Results
 

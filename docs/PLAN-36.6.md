@@ -5,7 +5,7 @@ Recovery Protocol and DoD apply as defined in `docs/PLAN.md` (§3, §4)._
 
 ## 1. Task Lifecycle Metadata
 
-- **Current Status:** [ ] Open
+- **Current Status:** [/] In Progress _(registry reconciliation and final consistency audit)_
 - **Target File:** `docs/PLAN.md` (the task list in §1 must reflect reality; this is the only
   file allowed to reference task IDs)
 - **Prerequisites:** PLAN-36.1, PLAN-36.2, PLAN-36.3, PLAN-36.4, PLAN-36.5
