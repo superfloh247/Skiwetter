@@ -204,7 +204,13 @@ unless explicitly marked as *unverified*. Trimmed real responses are stored in
 - Storage eviction: WebKit may evict script-writable storage after ~7 days of
   non-use of the installed web app; favorites may be lost in that case (documented).
 - Safe-area insets (`env(safe-area-inset-*)`) must be respected for the header,
-  footer and pull-to-refresh indicator.
+  footer and pull-to-refresh indicator; the viewport uses `viewport-fit=cover`.
+- `apple-touch-icon` is the icon iOS renders for "Add to Home Screen"; the rendered
+  icon and the launch of the installed app cannot be verified without an iOS device.
+- `apple-mobile-web-app-status-bar-style` controls the status bar of the installed
+  app (here `default`); its visual behaviour on iOS is unverified.
+- None of the iOS behaviours above were tested on an iOS device or simulator in this
+  project; they are documented platform behaviour, not verified results.
 
 ---
 

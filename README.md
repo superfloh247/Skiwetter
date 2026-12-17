@@ -290,6 +290,33 @@ Auf iOS sind Safari und die installierte App zwei getrennte Umgebungen mit **get
 `localStorage`**. Favoriten, die im Safari gespeichert wurden, sind in der installierten App
 nicht vorhanden — und umgekehrt.
 
+### iOS: nicht verifizierbares Verhalten
+
+Die folgenden iOS-Eigenschaften sind dokumentiertes Plattformverhalten. Sie wurden in diesem
+Projekt **nicht auf einem iOS-Gerät getestet**, weil bei der Entwicklung kein iOS-Gerät und
+kein iOS-Simulator verfügbar war; geprüft wurden nur die zugehörigen Einstellungen im
+Manifest, in `index.html` und in den Stylesheets.
+
+- **Icon und Startbildschirm:** `icons/apple-touch-icon.png` ist referenziert, wie iOS das
+  App-Icon für „Zum Home-Bildschirm“ zeichnet. Die tatsächliche Darstellung des Icons und der
+  Startvorgang der installierten App sind auf iOS nicht verifiziert.
+- **Kein `beforeinstallprompt`:** iOS feuert dieses Ereignis nicht; der manuelle Hinweisbanner
+  ersetzt den automatischen Installationsdialog.
+- **Getrennte Speicher:** Safari und die installierte App teilen kein `localStorage`.
+- **Speicherverwurf:** WebKit kann Skript-Speicher nach etwa einer Woche Nicht-Benutzung
+  entfernen; die Favoritenliste geht dann verloren.
+- **Kein natives Pull-to-refresh:** in der Standalone-Ansicht gibt es keines, deshalb ist der
+  eigene Zieh-Gestus am Seitenanfang umgesetzt.
+- **Safe-Area-Insets:** der Viewport nutzt `viewport-fit=cover`. Die Insets werden als Tokens
+  (`--safe-top`, `--safe-right`, `--safe-bottom`, `--safe-left`) aus
+  `env(safe-area-inset-*)` gelesen und am Rumpf, im Kopfbereich, im Fuß, in Dialogen und im
+  iOS-Hinweisbanner verwendet; der Pull-to-refresh-Bereich liegt innerhalb des gerumpften
+  Inhalts. Auf Geräten mit Notch oder Home-Indicator ist die Wirkung nicht verifiziert; in
+  Desktop-Browsern sind diese Werte `0`.
+- **Status-Bar:** `apple-mobile-web-app-status-bar-style` ist auf `default` gesetzt. Das
+  Verhalten der Status-Bar in der installierten App (Farbe, Transparenz) ist auf iOS nicht
+  verifiziert.
+
 ## Sprachen
 
 Deutsch ist die Standardsprache, Englisch ist über die Chips im Kopfbereich wählbar
