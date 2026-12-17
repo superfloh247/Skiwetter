@@ -68,10 +68,15 @@ css/app.css
 css/base.css
 css/components.css
 css/tokens.css
+fonts/Inter-Black.woff2
 fonts/Inter-Bold.woff2
+fonts/Inter-ExtraBold.woff2
+fonts/Inter-ExtraLight.woff2
+fonts/Inter-Light.woff2
 fonts/Inter-Medium.woff2
 fonts/Inter-Regular.woff2
 fonts/Inter-SemiBold.woff2
+fonts/Inter-Thin.woff2
 fonts/OFL.txt
 icons/apple-touch-icon.png
 icons/icon-192.png

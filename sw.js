@@ -6,7 +6,7 @@
 // A new version posts { type: 'update-ready' } so the app can show a
 // localized reload prompt (no silent stale code).
 
-const VERSION = '1';
+const VERSION = '2';
 const CACHE_NAME = `skiwetter-v${VERSION}`;
 const SHELL_URL = './index.html';
 
@@ -57,10 +57,15 @@ const PRECACHE_LIST = [
   './icons/icon-maskable.svg',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
+  './fonts/Inter-Thin.woff2',
+  './fonts/Inter-ExtraLight.woff2',
+  './fonts/Inter-Light.woff2',
   './fonts/Inter-Regular.woff2',
   './fonts/Inter-Medium.woff2',
   './fonts/Inter-SemiBold.woff2',
   './fonts/Inter-Bold.woff2',
+  './fonts/Inter-ExtraBold.woff2',
+  './fonts/Inter-Black.woff2',
   './fonts/OFL.txt',
 ];
 
