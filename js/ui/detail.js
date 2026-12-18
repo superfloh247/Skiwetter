@@ -4,6 +4,7 @@
 import { t } from '../i18n/i18n.js';
 import { SOURCE_LABELS } from '../core/snow.js';
 import { stationErrorText } from './errorText.js';
+import { runBusy } from './busyButton.js';
 
 const STATION_ROLE_KEYS = ['stations.valley', 'stations.mid', 'stations.summit'];
 
@@ -135,7 +136,11 @@ function makeButton(handler, labelKey, icon) {
   button.setAttribute('aria-label', t(labelKey));
   button.title = t(labelKey);
   if (typeof handler === 'function') {
-    button.addEventListener('click', handler);
+    // Refresh, rescan and station editing can take a while: the button is
+    // disabled and shows a spinner until the action finishes.
+    button.addEventListener('click', () => {
+      runBusy(button, () => handler());
+    });
   }
   return button;
 }

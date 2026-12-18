@@ -349,8 +349,10 @@ async function editStations(fav) {
 
 function renderPickerScreen() {
   pickerCleanup = openPicker(mainEl, {
-    onConfirm: (coords) => {
-      startAddFlow(coords);
+    // Awaited so the confirm button stays busy (spinner + disabled) until the
+    // whole add flow — Overpass, station detection and first refresh — is done.
+    onConfirm: async (coords) => {
+      await startAddFlow(coords);
     },
     onCancel: () => {
       showScreen('favorites');

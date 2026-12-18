@@ -6,6 +6,7 @@ import { t } from '../i18n/i18n.js';
 import { freshSnowWindowCm } from '../core/forecast.js';
 import { SOURCE_LABELS } from '../core/snow.js';
 import { stationErrorText } from './errorText.js';
+import { runBusy } from './busyButton.js';
 
 const STATION_ROLE_KEYS = ['stations.valley', 'stations.mid', 'stations.summit'];
 
@@ -149,9 +150,12 @@ function makeIconButton(handler, labelKey, enabled, fav) {
   button.title = t(labelKey);
   button.disabled = !enabled;
   if (typeof handler === 'function') {
+    // Rename and remove open dialogs and can involve storage writes: the
+    // button is disabled and shows a spinner until the action finishes, so it
+    // cannot be pressed twice.
     button.addEventListener('click', (event) => {
       event.stopPropagation();
-      handler(fav);
+      runBusy(button, () => handler(fav));
     });
   }
   return button;

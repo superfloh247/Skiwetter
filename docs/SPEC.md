@@ -165,6 +165,16 @@ Stable IDs.
   interactive elements, full keyboard operability, `prefers-reduced-motion` support
   (pull-to-refresh animation and transitions degrade gracefully), iOS safe-area insets
   respected.
+- **REQ-UI-08** Buttons that start a potentially long-running action (geolocation,
+  Overpass/Open-Meteo requests, station detection, refresh, rescan, station editing,
+  remove) show a spinner inside the button and are disabled while the action runs, so
+  they cannot be pressed twice. The spinner is decorative (`aria-hidden`) and the
+  button carries `aria-busy="true"` plus an accessible name that keeps the action
+  label and appends the loading state. Both the spinner and the enabled state are
+  restored when the action ends — on success *and* on failure, so a failed request
+  never leaves a stuck spinner. Buttons that only open a dialog or switch screens are
+  not busy-wrapped (a spinner there would only flicker). Under
+  `prefers-reduced-motion` the ring is static; `aria-busy` still conveys the state.
 
 ### 2.7 Pull-to-refresh
 

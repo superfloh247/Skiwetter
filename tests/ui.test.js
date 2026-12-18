@@ -37,6 +37,8 @@ import { renderDetail, renderForecastTable, renderStationCard } from '../js/ui/d
 import { renderFavoriteCard } from '../js/ui/favorites.js';
 import { renderFooter } from '../js/ui/footer.js';
 import { providerErrorText, stationErrorText } from '../js/ui/errorText.js';
+import { openPicker } from '../js/ui/picker.js';
+import { geolocationPosition, runBusy } from '../js/ui/busyButton.js';
 import { confirmDialog } from '../js/ui/dialog.js';
 import { SOURCE_KEYS } from '../js/core/errors.js';
 import { FetchHttpError, FetchTimeoutError } from '../js/api/fetcher.js';
@@ -1605,4 +1607,441 @@ test('footer emits no missing-key warnings and opens the about dialog', () => {
   assert.ok(about, 'the about link is present');
   about.dispatchEvent({ type: 'click', preventDefault() {} });
   assert.strictEqual(value.clicked.about, true, 'clicking the about link opens the about dialog');
+});
+
+// ---------------------------------------------------------------------------
+// Busy buttons: spinner + disabled while a long-running action runs
+// ---------------------------------------------------------------------------
+
+/** A promise the test resolves or rejects by hand. */
+function gate() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  // Keep the rejection handled so an unhandled rejection never fails the run.
+  promise.catch(() => {});
+  return { promise, resolve, reject };
+}
+
+/** Let queued microtasks and timers run. */
+async function flush() {
+  await new Promise((resolve) => setImmediate(resolve));
+}
+
+function busyButtonFixture(lang = 'de', fakes = {}) {
+  const document = makeFakeDocument();
+  const restore = installGlobals({ document, window: {}, ...fakes });
+  initI18n({
+    storage: makeFakeStorage(),
+    navigator: { languages: [lang], language: lang },
+    document,
+    dictionaries: { de, en },
+  });
+  return {
+    document,
+    async dispose() {
+      restore();
+      registerDictionaries({ de, en });
+      initI18n({
+        storage: makeFakeStorage(),
+        navigator: { languages: ['de-AT'], language: 'de-AT' },
+        document: makeFakeDocument(),
+        dictionaries: { de, en },
+      });
+    },
+  };
+}
+
+/**
+ * Replace the read-only `globalThis.navigator` (Node exposes it as a getter)
+ * for the duration of one test.
+ */
+function withNavigator(navigator) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', {
+    value: navigator,
+    configurable: true,
+    writable: true,
+  });
+  return function restore() {
+    if (previous) Object.defineProperty(globalThis, 'navigator', previous);
+    else delete globalThis.navigator;
+  };
+}
+
+function spinnerOf(button) {
+  return button.querySelector('.button-spinner');
+}
+
+test('runBusy disables the button and shows a spinner while the action runs', async () => {
+  const fixture = busyButtonFixture();
+  try {
+    const button = fixture.document.createElement('button');
+    button.className = 'button primary';
+    button.textContent = t('picker.confirm');
+    button.setAttribute('aria-label', t('picker.confirm'));
+
+    const { promise, resolve } = gate();
+    let started = 0;
+    const running = runBusy(button, async () => {
+      started += 1;
+      await promise;
+      return 'done';
+    });
+
+    assert.strictEqual(started, 1, 'the action starts immediately');
+    assert.strictEqual(button.disabled, true, 'the button is disabled while busy');
+    assert.strictEqual(button.getAttribute('aria-busy'), 'true', 'aria-busy marks the busy state');
+    assert.ok(spinnerOf(button), 'a spinner is rendered inside the button');
+    assert.strictEqual(spinnerOf(button).getAttribute('aria-hidden'), 'true', 'the spinner is decorative');
+    assert.ok(
+      button.getAttribute('aria-label').includes(t('a11y.loading')),
+      'the accessible name mentions the loading state'
+    );
+    assert.ok(
+      button.getAttribute('aria-label').includes(t('picker.confirm')),
+      'the accessible name keeps the action label'
+    );
+
+    resolve('value');
+    assert.strictEqual(await running, 'done', 'the action result is returned');
+    await flush();
+
+    assert.strictEqual(button.disabled, false, 'the button is enabled again');
+    assert.strictEqual(button.getAttribute('aria-busy'), null, 'aria-busy is removed');
+    assert.strictEqual(spinnerOf(button), null, 'the spinner is removed');
+    assert.strictEqual(button.getAttribute('aria-label'), t('picker.confirm'), 'the label is restored');
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test('runBusy restores the button when the action fails', async () => {
+  const fixture = busyButtonFixture();
+  try {
+    const button = fixture.document.createElement('button');
+    button.className = 'icon-button';
+    button.textContent = '↻';
+    button.setAttribute('aria-label', t('a11y.refresh'));
+
+    const { promise, reject } = gate();
+    const running = runBusy(button, async () => {
+      await promise;
+      throw new Error('provider down');
+    });
+
+    assert.strictEqual(button.disabled, true, 'a failing action still shows the spinner');
+    assert.ok(spinnerOf(button), 'the spinner is present while the request is pending');
+
+    reject(new Error('provider down'));
+    await assert.rejects(running, /provider down/);
+    await flush();
+
+    assert.strictEqual(button.disabled, false, 'a failed action never leaves the button stuck');
+    assert.strictEqual(button.getAttribute('aria-busy'), null, 'aria-busy is removed after failure');
+    assert.strictEqual(spinnerOf(button), null, 'no stuck spinner after failure');
+    assert.strictEqual(button.getAttribute('aria-label'), t('a11y.refresh'), 'the label is restored');
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test('runBusy ignores a second press while the action is running', async () => {
+  const fixture = busyButtonFixture();
+  try {
+    const button = fixture.document.createElement('button');
+    button.textContent = t('favorites.remove');
+
+    const { promise, resolve } = gate();
+    let calls = 0;
+    const first = runBusy(button, async () => {
+      calls += 1;
+      await promise;
+    });
+    const second = await runBusy(button, async () => {
+      calls += 1;
+    });
+
+    assert.strictEqual(second, undefined, 'the second press is ignored');
+    assert.strictEqual(calls, 1, 'the action runs exactly once');
+
+    resolve();
+    await first;
+    await flush();
+    assert.strictEqual(button.disabled, false, 'the button is usable again afterwards');
+
+    const third = await runBusy(button, async () => {
+      calls += 1;
+      return 'third';
+    });
+    assert.strictEqual(calls, 2, 'a later press is accepted');
+    assert.strictEqual(third, 'third', 'the third press runs');
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test('runBusy leaves an already disabled button untouched', async () => {
+  const fixture = busyButtonFixture();
+  try {
+    const button = fixture.document.createElement('button');
+    button.disabled = true;
+    button.setAttribute('aria-label', t('favorites.moveUp'));
+
+    const result = await runBusy(button, async () => 'should not run');
+    assert.strictEqual(result, undefined, 'a disabled button runs nothing');
+    assert.strictEqual(button.disabled, true, 'a disabled button stays disabled');
+    assert.strictEqual(spinnerOf(button), null, 'no spinner on a disabled button');
+    assert.strictEqual(button.getAttribute('aria-label'), t('favorites.moveUp'), 'the label is untouched');
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test('a button without an aria-label gets a loading label and loses it again', async () => {
+  const fixture = busyButtonFixture('en');
+  try {
+    const button = fixture.document.createElement('button');
+    button.className = 'button secondary';
+    button.textContent = t('picker.useLocation');
+
+    const { promise, resolve } = gate();
+    const running = runBusy(button, async () => {
+      await promise;
+    });
+    assert.strictEqual(button.getAttribute('aria-label'), `${t('picker.useLocation')} — ${t('a11y.loading')}`);
+    resolve();
+    await running;
+    await flush();
+    assert.strictEqual(button.getAttribute('aria-label'), null, 'no label is left behind');
+    assert.strictEqual(button.textContent, t('picker.useLocation'), 'the visible text is unchanged');
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test('detail action buttons become busy while their handler runs', async () => {
+  const fixture = busyButtonFixture();
+  try {
+    const container = fixture.document.createElement('div');
+    const fav = { id: 'f1', name: 'Arlberg', stations: [] };
+    const { promise, resolve } = gate();
+    let refreshes = 0;
+    renderDetail(container, fav, null, {
+      onBack: () => {},
+      onRefresh: async () => {
+        refreshes += 1;
+        await promise;
+      },
+    });
+
+    const refresh = container.querySelectorAll('.icon-button').find(
+      (button) => button.getAttribute('aria-label') === t('a11y.refresh')
+    );
+    assert.ok(refresh, 'the refresh button is rendered');
+
+    refresh.dispatchEvent({ type: 'click' });
+    assert.strictEqual(refreshes, 1, 'the handler runs');
+    assert.strictEqual(refresh.disabled, true, 'refresh is disabled while fetching');
+    assert.ok(spinnerOf(refresh), 'refresh shows a spinner');
+
+    refresh.dispatchEvent({ type: 'click' });
+    assert.strictEqual(refreshes, 1, 'a second press during the fetch is ignored');
+
+    resolve();
+    await flush();
+    assert.strictEqual(refresh.disabled, false, 'refresh is enabled after the fetch');
+    assert.strictEqual(spinnerOf(refresh), null, 'the spinner is gone');
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test('favorite action buttons become busy while their handler runs', async () => {
+  const fixture = busyButtonFixture();
+  try {
+    const { promise, resolve } = gate();
+    const card = renderFavoriteCard(
+      { id: 'f1', name: 'Arlberg', stations: [] },
+      null,
+      {
+        handlers: {
+          onRemove: async () => {
+            await promise;
+          },
+        },
+        index: 0,
+        total: 2,
+      }
+    );
+
+    const remove = card.querySelectorAll('.icon-button').find(
+      (button) => button.getAttribute('aria-label') === t('favorites.remove')
+    );
+    assert.ok(remove, 'the remove button is rendered');
+
+    remove.dispatchEvent({ type: 'click', stopPropagation() {} });
+    assert.strictEqual(remove.disabled, true, 'remove is disabled while the action runs');
+    assert.ok(spinnerOf(remove), 'remove shows a spinner');
+
+    resolve();
+    await flush();
+    assert.strictEqual(remove.disabled, false, 'remove is enabled again');
+    assert.strictEqual(spinnerOf(remove), null, 'the spinner is removed');
+
+    // The first card cannot move up: that button stays disabled and busy-free.
+    const moveUp = card.querySelectorAll('.icon-button').find(
+      (button) => button.getAttribute('aria-label') === t('favorites.moveUp')
+    );
+    assert.strictEqual(moveUp.disabled, true, 'move up stays disabled on the first card');
+    moveUp.dispatchEvent({ type: 'click' });
+    assert.strictEqual(spinnerOf(moveUp), null, 'a disabled button never shows a spinner');
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+/** Minimal Leaflet fake so the picker can be opened without a real map. */
+function makeFakeLeaflet() {
+  const handlers = new Map();
+  const map = {
+    on(type, handler) {
+      handlers.set(type, handler);
+    },
+    getZoom: () => 12,
+    setView() {},
+    remove() {},
+  };
+  return {
+    L: {
+      map: () => map,
+      tileLayer: () => ({ addTo() {} }),
+      marker: () => {
+        const marker = {
+          addTo: () => marker,
+          on() {},
+          setLatLng() {},
+          getLatLng: () => ({ lat: TEST_COORDINATE.lat, lng: TEST_COORDINATE.lon }),
+        };
+        return marker;
+      },
+    },
+    pick: (lat, lon) => handlers.get('click')?.({ latlng: { lat, lon } }),
+  };
+}
+test('the picker confirm button stays busy until the add flow finishes', async () => {
+  const fixture = busyButtonFixture();
+  try {
+    const leaflet = makeFakeLeaflet();
+    globalThis.window.L = leaflet.L;
+    const container = fixture.document.createElement('div');
+    const { promise, resolve } = gate();
+    let confirms = 0;
+    const cleanup = openPicker(container, {
+      onConfirm: async () => {
+        confirms += 1;
+        await promise;
+      },
+    });
+
+    const confirm = container.querySelectorAll('.button').find(
+      (button) => button.getAttribute('aria-label') === null && button.textContent === t('picker.confirm')
+    );
+    assert.ok(confirm, 'the confirm button is rendered');
+    assert.strictEqual(confirm.disabled, true, 'confirm is disabled before a position is picked');
+
+    leaflet.pick(TEST_COORDINATE.lat, TEST_COORDINATE.lon);
+    assert.strictEqual(confirm.disabled, false, 'confirm is enabled once a position is selected');
+
+    confirm.dispatchEvent({ type: 'click' });
+    assert.strictEqual(confirms, 1, 'the add flow starts');
+    assert.strictEqual(confirm.disabled, true, 'confirm is disabled while the add flow runs');
+    assert.ok(spinnerOf(confirm), 'confirm shows a spinner');
+    assert.ok(confirm.getAttribute('aria-label').includes(t('a11y.loading')), 'confirm announces loading');
+
+    confirm.dispatchEvent({ type: 'click' });
+    assert.strictEqual(confirms, 1, 'a second press during the add flow is ignored');
+
+    resolve();
+    await flush();
+    assert.strictEqual(confirm.disabled, false, 'confirm is enabled after the flow');
+    assert.strictEqual(spinnerOf(confirm), null, 'the spinner is removed');
+    assert.strictEqual(confirm.getAttribute('aria-label'), null, 'no leftover label');
+
+    cleanup();
+  } finally {
+    delete globalThis.window?.L;
+    await fixture.dispose();
+  }
+});
+
+test('the geolocation button becomes busy while the position is fetched', async () => {
+  let pending;
+  const restoreNavigator = withNavigator({
+    geolocation: {
+      getCurrentPosition: (success) => {
+        pending = success;
+      },
+    },
+  });
+  const fixture = busyButtonFixture();
+  try {
+    const leaflet = makeFakeLeaflet();
+    globalThis.window.L = leaflet.L;
+    const container = fixture.document.createElement('div');
+    const cleanup = openPicker(container, {});
+    const locationBtn = container.querySelectorAll('.button').find(
+      (button) => button.textContent === t('picker.useLocation')
+    );
+    assert.ok(locationBtn, 'the location button is rendered');
+
+    locationBtn.dispatchEvent({ type: 'click' });
+    assert.strictEqual(locationBtn.disabled, true, 'the location button is disabled while waiting');
+    assert.ok(spinnerOf(locationBtn), 'the location button shows a spinner');
+    assert.ok(
+      container.querySelector('.picker-status')?.textContent === t('picker.searching'),
+      'the status reports the search'
+    );
+
+    pending({ coords: { latitude: TEST_COORDINATE.lat, longitude: TEST_COORDINATE.lon } });
+    await flush();
+
+    assert.strictEqual(locationBtn.disabled, false, 'the location button is enabled again');
+    assert.strictEqual(spinnerOf(locationBtn), null, 'the spinner is removed');
+    assert.strictEqual(container.querySelector('.picker-status')?.textContent, '', 'the status is cleared');
+
+    cleanup();
+  } finally {
+    delete globalThis.window?.L;
+    restoreNavigator();
+    await fixture.dispose();
+  }
+});
+
+test('geolocationPosition rejects a missing API and invalid coordinates', async () => {
+  await assert.rejects(geolocationPosition(undefined), /geolocation unavailable/);
+  await assert.rejects(
+    geolocationPosition({ getCurrentPosition: 'not a function' }),
+    /geolocation unavailable/
+  );
+  await assert.rejects(
+    geolocationPosition({
+      getCurrentPosition: (success) => success({ coords: { latitude: 'x', longitude: 9 } }),
+    }),
+    /invalid position/
+  );
+  await assert.rejects(
+    geolocationPosition({
+      getCurrentPosition: (_success, error) => error({ code: 1, message: 'denied' }),
+    }),
+    (err) => err.code === 1
+  );
+  const pos = await geolocationPosition({
+    getCurrentPosition: (success) =>
+      success({ coords: { latitude: TEST_COORDINATE.lat, longitude: TEST_COORDINATE.lon } }),
+  });
+  assert.deepStrictEqual(pos, TEST_COORDINATE, 'valid coordinates are resolved');
 });

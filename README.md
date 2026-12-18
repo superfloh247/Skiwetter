@@ -32,6 +32,11 @@ offline weiter funktioniert.
   Vormittag und Nachmittag.
 - Nullgradgrenze wird ausdrücklich als Nullgradgrenze beschriftet, nicht als Schneefallgrenze.
 - Favoritenliste mit manuell umordenbarer Reihenfolge und umbenennbaren Namen.
+- Langlaufende Aktionen: Buttons, die eine Anfrage starten (Geräteortung, „Position
+  bestätigen“, Aktualisieren, Stations korrigieren, Löschen), zeigen während der Anfrage
+  einen Spinner und sind deaktiviert, damit sie nicht mehrfach gedrückt werden können.
+  Nach dem Ende der Aktion sind Spinner und Deaktivierung wieder weg — auch wenn die
+  Anfrage fehlschlägt.
 - Pull-to-Refresh: Ziehen nach unten aktualisiert die Daten, nur am Seitenanfang und
   oberhalb einer Schwelle.
 - Offline-Betrieb über einen Service Worker mit versioniert App-Shell-Cache.

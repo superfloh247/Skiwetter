@@ -3,6 +3,7 @@
 // is open and destroyed on close (tile usage policy).
 
 import { t } from '../i18n/i18n.js';
+import { runBusy, geolocationPosition } from './busyButton.js';
 
 const TEST_FALLBACK = { lat: 47.14550, lon: 9.75989 };
 
@@ -91,30 +92,33 @@ export function openPicker(container, handlers = {}) {
   }
 
   locationBtn.addEventListener('click', () => {
-    status.textContent = t('picker.searching');
-    if (!navigator.geolocation) {
-      status.textContent = t('picker.locationUnavailable');
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
+    runBusy(locationBtn, async () => {
+      status.textContent = t('picker.searching');
+      if (!navigator.geolocation) {
+        status.textContent = t('picker.locationUnavailable');
+        return;
+      }
+      try {
+        const pos = await geolocationPosition(navigator.geolocation, {
+          timeout: 10000,
+          maximumAge: 60000,
+        });
         status.textContent = '';
-        setMarker(pos.coords.latitude, pos.coords.longitude);
-      },
-      (err) => {
+        setMarker(pos.lat, pos.lon);
+      } catch (err) {
         status.textContent = err && err.code === 1
           ? t('picker.locationDenied')
           : t('picker.locationUnavailable');
-      },
-      { timeout: 10000, maximumAge: 60000 }
-    );
+      }
+    });
   });
 
+  // The confirmation starts the add flow (Overpass + station detection +
+  // first refresh), so the button stays busy until that flow is finished.
   confirmBtn.addEventListener('click', () => {
     if (!selected) return;
-    if (typeof handlers.onConfirm === 'function') {
-      handlers.onConfirm({ ...selected });
-    }
+    if (typeof handlers.onConfirm !== 'function') return;
+    runBusy(confirmBtn, () => handlers.onConfirm({ ...selected }));
   });
 
   cancelBtn.addEventListener('click', () => {
