@@ -358,10 +358,12 @@ Die App nennt ihre Quellen in derselben Reihenfolge wie die About-Sektion:
   Repository unter `vendor/leaflet/LICENSE`
 - **Schrift:** Inter, SIL Open Font License 1.1; der Lizenztext liegt unter `fonts/OFL.txt`
 
-Diese Hinweise zeigt die App in der About-Sektion, die über den Link im Footer geöffnet
-wird, sowie im Kartenpicker als „Kartendaten © OpenStreetMap-Mitwirkende“ — jeweils in beiden
-Sprachen. Der Link „Unterstütze mich auf Ko-fi“ führt zu `https://ko-fi.com/florian500`,
-übernommen aus Segelwetter. Die Bedingungen der Open-Meteo-Free-Tier erlauben für
+Diese Hinweise zeigt die App im Footer als Attribution-Panel — zentrierte Absätze mit
+Inline-Links zu Lizenz bzw. Anbieter (Ko-fi, ODbL, Leaflet, Open-Meteo, GeoSphere Austria) —
+und in der About-Sektion, die über den Link „Datenschutz“ im Footer geöffnet wird, sowie im
+Kartenpicker als „Kartendaten © OpenStreetMap-Mitwirkende“ — jeweils in beiden Sprachen.
+Der Ko-fi-Link führt zu `https://ko-fi.com/florian500`, übernommen aus Segelwetter; die
+Link-Ziele stehen in `CONFIG.links`. Die Bedingungen der Open-Meteo-Free-Tier erlauben für
 nicht-kommerzielle Apps ausdrücklich Trinkgeld- bzw. Spenden-Einnahmen, etwa über Ko-fi.
 
 ## Bekannte Einschränkungen

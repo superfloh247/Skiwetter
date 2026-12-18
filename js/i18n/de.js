@@ -127,8 +127,14 @@ export default {
 
   // Footer / about
   'footer.attribution': 'Datenschutz',
-  'footer.kofi': 'Unterstütze mich auf Ko-fi',
-  'footer.dataSources': 'Datenquellen',
+  'footer.beerware': 'Lizenz: Beerware — Wenn dir diese App gefällt, spendiere mir einen Kaffee: {url}',
+  'footer.mapData': 'Kartenkacheln & Daten: OpenStreetMap contributors — {url}. Kartenanzeige mit {url} (BSD-2-Clause).',
+  'footer.weatherData': 'Wetterdaten: {url} — siehe Nutzungsbedingungen und Lizenz auf deren Webseite.',
+  'footer.snowData': 'Schneeanalyse und Messstationen: {url} (CC BY 4.0).',
+  'footer.linkOdbl': 'ODbL',
+  'footer.linkLeaflet': 'Leaflet',
+  'footer.linkOpenMeteo': 'Open-Meteo',
+  'footer.linkGeosphere': 'GeoSphere Austria',
   'about.title': 'Über diese App',
   'about.description': 'Skiwetter zeigt aktuelle Schneeverhältnisse und eine 7-Tage-Vorhersage für Skigebiete auf drei Höhenlagen (Tal, Mitte, Berg).',
   'about.dataNote': 'Alle Daten werden direkt von öffentlichen Diensten geladen. Nur die von dir gewählten Koordinaten werden an diese Dienste gesendet.',

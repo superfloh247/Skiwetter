@@ -9,6 +9,14 @@ export const CONFIG = Object.freeze({
   maxRetries: 2,
   // Reused from Segelwetter (REQ-ATTR-02); never invent or replace.
   kofiUrl: 'https://ko-fi.com/florian500',
+  // Attribution links shown in the footer (REQ-ATTR-01). These are reference
+  // pages for licences and providers, not API endpoints.
+  links: Object.freeze({
+    osmCopyright: 'https://www.openstreetmap.org/copyright',
+    leafletSite: 'https://leafletjs.com/',
+    openMeteoSite: 'https://open-meteo.com/',
+    geosphereSite: 'https://www.geosphere.at/',
+  }),
   endpoints: Object.freeze({
     openMeteoForecast: 'https://api.open-meteo.com/v1/forecast',
     openMeteoElevation: 'https://api.open-meteo.com/v1/elevation',

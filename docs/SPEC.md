@@ -241,7 +241,10 @@ Stable IDs.
 - **REQ-ATTR-01** Footer + linked about section show, in German and English:
   © OpenStreetMap contributors (ODbL), Nominatim, Overpass API, Open-Meteo.com
   (CC BY 4.0), GeoSphere Austria (CC BY 4.0), Leaflet (BSD-2-Clause, with licence
-  text), and OSM map tile attribution.
+  text), and OSM map tile attribution. The footer itself is Segelwetter's
+  attribution panel: centered paragraphs naming each provider with an inline link
+  to its licence or site (ODbL, Leaflet, Open-Meteo, GeoSphere Austria), plus a
+  link that opens the about dialog. Link URLs come from `CONFIG.links`.
 - **REQ-ATTR-02** The Ko-fi link from Segelwetter is reused verbatim:
   `https://ko-fi.com/florian500`. It is not invented or replaced. (Config value in
   `js/config.js`.)
@@ -332,7 +335,8 @@ ForecastDay = {
 ## 5. UI screens
 
 1. **Favorites (main):** header (app name only), favorite cards, "Add favorite" button,
-   footer (attributions, Ko-fi, about link), iOS install hint (dismissible).
+   footer (attribution panel: Beerware/Ko-fi, OSM + ODbL, Leaflet, Open-Meteo,
+   GeoSphere Austria, about link), iOS install hint (dismissible).
 2. **Resort detail:** station summary (3 cards: name, elevation, snow depth with
    kind/age), 7-day forecast with elevation tabs (Talstation/Mittelstation/Bergstation)
    on narrow screens, table columns: day, min/max, fresh snow, freezing level, morning,
@@ -430,9 +434,10 @@ ForecastDay = {
 ```
 
 Spacing rhythm follows Segelwetter: 16px card padding, 12px grid gaps, 16px between
-cards, 16px below the header. The header is a centered bar with a flat shadow line,
-the footer is centered and muted. Surfaces stay opaque light cards — no gradients,
-no translucent panels, no `backdrop-filter`.
+cards, 16px below the header. The header is a centered bar with a flat shadow line.
+The footer is Segelwetter's attribution panel: a rounded 12px panel on a muted
+surface, centered small text (0.82rem) with underlined links. Surfaces stay opaque —
+no gradients, no translucent panels, no `backdrop-filter`.
 
 All components use these tokens only. Colors: Segelwetter-inspired palette with light
 and dark variants via `data-theme` attribute; the operating system decides through

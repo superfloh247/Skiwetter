@@ -35,6 +35,7 @@ import en from '../js/i18n/en.js';
 import { installGlobals, makeFakeDocument, makeFakeMatchMedia, makeFakeStorage, TEST_COORDINATE } from './helpers.js';
 import { renderDetail, renderForecastTable, renderStationCard } from '../js/ui/detail.js';
 import { renderFavoriteCard } from '../js/ui/favorites.js';
+import { renderFooter } from '../js/ui/footer.js';
 import { providerErrorText, stationErrorText } from '../js/ui/errorText.js';
 import { confirmDialog } from '../js/ui/dialog.js';
 import { SOURCE_KEYS } from '../js/core/errors.js';
@@ -1452,6 +1453,7 @@ test('regression guard: no same-origin root-absolute paths anywhere in the stati
 test('CONFIG is deeply frozen', () => {
   assert.ok(Object.isFrozen(CONFIG), 'CONFIG must be frozen');
   assert.ok(Object.isFrozen(CONFIG.endpoints), 'CONFIG.endpoints must be frozen');
+  assert.ok(Object.isFrozen(CONFIG.links), 'CONFIG.links must be frozen');
   assert.ok(Object.isFrozen(CONFIG.ttl), 'CONFIG.ttl must be frozen');
   assert.ok(Object.isFrozen(CONFIG.thresholds), 'CONFIG.thresholds must be frozen');
   assert.ok(Object.isFrozen(CONFIG.endpoints.overpassInstances), 'overpassInstances must be frozen');
@@ -1506,4 +1508,101 @@ test('endpoint list is complete and HTTPS-only', () => {
 test('appVersion is a non-empty string', () => {
   assert.strictEqual(typeof CONFIG.appVersion, 'string');
   assert.ok(CONFIG.appVersion.length > 0, 'appVersion must not be empty');
+});
+
+test('attribution links are HTTPS-only and frozen', () => {
+  const urls = Object.entries(CONFIG.links);
+  assert.ok(urls.length > 0, 'CONFIG.links must declare attribution URLs');
+  for (const [name, url] of urls) {
+    assert.strictEqual(typeof url, 'string', `link ${name} must be a string`);
+    assert.ok(url.startsWith('https://'), `link ${name} must use https: ${url}`);
+  }
+  assert.ok(CONFIG.kofiUrl.startsWith('https://'), 'the Ko-fi URL must use https');
+});
+
+// ---------------------------------------------------------------------------
+// Footer: Segelwetter-style attribution panel (REQ-ATTR-01/02)
+// ---------------------------------------------------------------------------
+
+/** Text of a paragraph: the fake document does not aggregate child text. */
+function textOf(node) {
+  return node.children.length > 0
+    ? node.children.map((child) => child.textContent).join('')
+    : node.textContent;
+}
+
+/** Render the footer for `lang` and return its paragraphs and links. */
+function renderFooterFor(lang) {
+  return renderWithLocale(lang, (document) => {
+    const footer = document.createElement('footer');
+    footer.className = 'footer';
+    const clicked = { about: false };
+    renderFooter(footer, () => { clicked.about = true; });
+    return {
+      lines: footer.children.map(textOf),
+      links: footer.querySelectorAll('a'),
+      clicked,
+    };
+  });
+}
+
+/** Expected paragraph text: template with each `{url}` replaced by its link text. */
+function expectedLine(dict, key, linkTexts) {
+  return dict[key].split('{url}').reduce((acc, part, i) => acc + part + (linkTexts[i] ?? ''), '');
+}
+
+test('footer renders one attribution paragraph per data source', () => {
+  const footer = renderFooterFor('de');
+  assert.strictEqual(footer.lines.length, 5, 'four attribution lines plus the about link');
+  assert.strictEqual(footer.lines[0], expectedLine(de, 'footer.beerware', [CONFIG.kofiUrl]));
+  assert.strictEqual(
+    footer.lines[1],
+    expectedLine(de, 'footer.mapData', [t('footer.linkOdbl'), t('footer.linkLeaflet')])
+  );
+  assert.strictEqual(
+    footer.lines[2],
+    expectedLine(de, 'footer.weatherData', [t('footer.linkOpenMeteo')])
+  );
+  assert.strictEqual(
+    footer.lines[3],
+    expectedLine(de, 'footer.snowData', [t('footer.linkGeosphere')])
+  );
+  assert.strictEqual(footer.lines[4], t('footer.attribution'));
+});
+
+test('footer links point at the configured URLs and open safely', () => {
+  const footer = renderFooterFor('de');
+  const hrefs = footer.links.map((link) => link.href);
+  assert.deepStrictEqual(
+    hrefs,
+    [CONFIG.kofiUrl, CONFIG.links.osmCopyright, CONFIG.links.leafletSite, CONFIG.links.openMeteoSite, CONFIG.links.geosphereSite, '#about']
+  );
+  for (const link of footer.links) {
+    if (!link.href.startsWith('https://')) continue;
+    assert.strictEqual(link.target, '_blank', 'external links open in a new tab');
+    assert.strictEqual(link.rel, 'noopener', 'external links carry rel=noopener');
+  }
+  assert.ok(footer.links.some((link) => link.textContent === t('footer.linkOdbl')), 'ODbL link label');
+  assert.ok(footer.links.some((link) => link.textContent === t('footer.linkLeaflet')), 'Leaflet link label');
+});
+
+test('footer text follows the active language', () => {
+  const german = renderFooterFor('de');
+  const english = renderFooterFor('en');
+  assert.notStrictEqual(german.lines[0], english.lines[0], 'the Ko-fi line differs between languages');
+  assert.strictEqual(english.lines[4], en['footer.attribution']);
+  assert.strictEqual(
+    english.lines[1],
+    expectedLine(en, 'footer.mapData', [en['footer.linkOdbl'], en['footer.linkLeaflet']])
+  );
+  assert.ok(english.lines[2].startsWith('Weather data'), 'the English weather line is translated');
+});
+
+test('footer emits no missing-key warnings and opens the about dialog', () => {
+  const { value, warnings } = captureWarnings(() => renderFooterFor('de'));
+  assert.strictEqual(warnings.length, 0, 'no missing footer keys');
+  const about = value.links.find((link) => link.href === '#about');
+  assert.ok(about, 'the about link is present');
+  about.dispatchEvent({ type: 'click', preventDefault() {} });
+  assert.strictEqual(value.clicked.about, true, 'clicking the about link opens the about dialog');
 });

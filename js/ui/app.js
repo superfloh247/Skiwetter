@@ -17,6 +17,7 @@ import {
 import { refreshAll, refreshFavorite } from '../core/refresh.js';
 import { renderFavorites } from './favorites.js';
 import { renderDetail } from './detail.js';
+import { renderFooter as renderFooterContent } from './footer.js';
 import { setupPullToRefresh } from './ptr.js';
 import { openPicker } from './picker.js';
 import { confirmDialog, promptName, editStationCoords, chooseCandidate } from './dialog.js';
@@ -64,30 +65,7 @@ function renderHeader(container) {
 }
 
 function renderFooter() {
-  if (!footerEl) return;
-  footerEl.textContent = '';
-
-  const attributionLink = document.createElement('a');
-  attributionLink.href = '#about';
-  attributionLink.textContent = t('footer.attribution');
-  attributionLink.addEventListener('click', (event) => {
-    event.preventDefault();
-    renderAbout();
-  });
-  footerEl.appendChild(attributionLink);
-
-  const kofiLink = document.createElement('a');
-  kofiLink.className = 'kofi-link';
-  kofiLink.href = CONFIG.kofiUrl;
-  kofiLink.target = '_blank';
-  kofiLink.rel = 'noopener';
-  kofiLink.textContent = t('footer.kofi');
-  footerEl.appendChild(kofiLink);
-
-  const sources = document.createElement('p');
-  sources.className = 'footer-sources';
-  sources.textContent = t('footer.dataSources');
-  footerEl.appendChild(sources);
+  renderFooterContent(footerEl, renderAbout);
 }
 
 // About section: full attributions per data source (REQ-ATTR-01), rendered

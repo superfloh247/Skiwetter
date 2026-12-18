@@ -127,8 +127,14 @@ export default {
 
   // Footer / about
   'footer.attribution': 'Privacy',
-  'footer.kofi': 'Support me on Ko-fi',
-  'footer.dataSources': 'Data sources',
+  'footer.beerware': 'License: Beerware — If you like this app, buy me a coffee: {url}',
+  'footer.mapData': 'Map tiles & data: OpenStreetMap contributors — {url}. Map display with {url} (BSD-2-Clause).',
+  'footer.weatherData': 'Weather data: {url} — see the terms of use and licence on their site.',
+  'footer.snowData': 'Snow analysis and measurement stations: {url} (CC BY 4.0).',
+  'footer.linkOdbl': 'ODbL',
+  'footer.linkLeaflet': 'Leaflet',
+  'footer.linkOpenMeteo': 'Open-Meteo',
+  'footer.linkGeosphere': 'GeoSphere Austria',
   'about.title': 'About this app',
   'about.description': 'Skiwetter shows current snow conditions and a 7-day forecast for ski resorts at three elevations (valley, mid, summit).',
   'about.dataNote': 'All data is loaded directly from public services. Only the coordinates you choose are sent to these services.',

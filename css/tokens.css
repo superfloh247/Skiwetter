@@ -45,6 +45,8 @@
   --color-bg: #f2f5f9;
   --color-surface: #ffffff;
   --color-surface-raised: #ffffff;
+  /* Muted panel for the attribution footer: a subtle tint, still opaque. */
+  --color-surface-muted: #e7edf4;
   --color-text: #1a2330;
   --color-text-muted: #5a6675;
   --color-primary: #1565c0;
@@ -81,6 +83,7 @@
   --color-bg: #10151c;
   --color-surface: #1a212b;
   --color-surface-raised: #222b37;
+  --color-surface-muted: #1a212b;
   --color-text: #e8edf4;
   --color-text-muted: #9aa7b6;
   --color-primary: #64b5f6;

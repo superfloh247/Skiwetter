@@ -377,6 +377,11 @@ export function makeFakeDocument() {
     events,
     listeners,
     createElement: (tag) => makeElement(tag),
+    createTextNode: (value) => {
+      const node = makeElement('#text');
+      node.textContent = String(value ?? '');
+      return node;
+    },
     querySelectorAll(selector) {
       const all = selectorMatches(documentElement, selector)
         ? [documentElement]
