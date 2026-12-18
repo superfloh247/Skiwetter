@@ -89,7 +89,9 @@ export async function fetchJson(url, options = {}, deps = {}) {
         lastError = err;
         continue;
       }
-      // Network error: retryable.
+      // Network error: retryable. Attach the URL so the failure can later be
+      // traced back to the data source it failed against (REQ-NET-03).
+      if (err && typeof err === 'object' && !err.url) err.url = url;
       lastError = err;
     } finally {
       clearTimeout(timer);

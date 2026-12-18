@@ -3,6 +3,7 @@
 
 import { t } from '../i18n/i18n.js';
 import { SOURCE_LABELS } from '../core/snow.js';
+import { stationErrorText } from './errorText.js';
 
 const STATION_ROLE_KEYS = ['stations.valley', 'stations.mid', 'stations.summit'];
 
@@ -95,7 +96,10 @@ export function renderDetail(container, fav, result, handlers = {}) {
     const panel = document.createElement('div');
     panel.className = 'tab-panel';
     panel.hidden = i !== 0;
-    panel.appendChild(renderForecastTable(entry.days, station));
+    panel.appendChild(renderForecastTable(entry.days, station, {
+      result,
+      stationId: entry.stationId,
+    }));
     if (typeof entry.cachedAt === 'number') {
       // Cached response served offline or after a provider failure
       // (REQ-NET-03): label it with the time it was fetched.
@@ -216,8 +220,15 @@ export function renderStationCard(station, result, index) {
     snow.appendChild(none);
     const hint = document.createElement('span');
     hint.className = 'snow-nodata-hint';
-    hint.textContent = t('snow.nodataHint');
+    const error = stationErrorText(result, station.id, 'snow');
+    hint.textContent = error ? error.text : t('snow.nodataHint');
     snow.appendChild(hint);
+    if (error && error.detail) {
+      const detail = document.createElement('span');
+      detail.className = 'error-detail';
+      detail.textContent = error.detail;
+      snow.appendChild(detail);
+    }
   }
   card.appendChild(snow);
   return card;
@@ -227,8 +238,11 @@ export function renderStationCard(station, result, index) {
  * Render the 7-day forecast table for one elevation.
  * @param {object[]|null} forecastDays ForecastDay[]
  * @param {object|null} station
+ * @param {object} [options] { result, stationId } — used to explain an empty
+ *   table with the data source and reason that failed (REQ-NET-03)
  */
-export function renderForecastTable(forecastDays, station) {
+export function renderForecastTable(forecastDays, station, options = {}) {
+  const { result = null, stationId = null } = options;
   const table = document.createElement('table');
   table.className = 'forecast-table';
   const thead = document.createElement('thead');
@@ -249,7 +263,8 @@ export function renderForecastTable(forecastDays, station) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
     cell.colSpan = 7;
-    cell.textContent = t('empty.noForecast');
+    const error = stationId ? stationErrorText(result, stationId, 'forecast') : null;
+    cell.textContent = error ? error.text : t('empty.noForecast');
     row.appendChild(cell);
     tbody.appendChild(row);
     table.appendChild(tbody);

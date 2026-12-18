@@ -5,6 +5,7 @@
 import { t } from '../i18n/i18n.js';
 import { freshSnowWindowCm } from '../core/forecast.js';
 import { SOURCE_LABELS } from '../core/snow.js';
+import { stationErrorText } from './errorText.js';
 
 const STATION_ROLE_KEYS = ['stations.valley', 'stations.mid', 'stations.summit'];
 
@@ -103,7 +104,10 @@ export function renderFavoriteCard(fav, result, options = {}) {
     : null;
   meta.appendChild(renderFreshSnow(days, hourly, nowIso, 24));
   meta.appendChild(renderFreshSnow(days, hourly, nowIso, 72));
-  meta.appendChild(renderTodaySummary(days));
+  meta.appendChild(renderTodaySummary(days, {
+    result,
+    stationId: stations.length > 0 ? stations[0].id : null,
+  }));
   card.appendChild(meta);
 
   // Last update line
@@ -208,9 +212,16 @@ function renderStationSnow(station, result, index) {
     value.textContent = t('snow.nodata');
     const hint = document.createElement('span');
     hint.className = 'snow-nodata-hint';
-    hint.textContent = t('snow.nodataHint');
+    const error = stationErrorText(result, station.id, 'snow');
+    hint.textContent = error ? error.text : t('snow.nodataHint');
     cell.appendChild(value);
     cell.appendChild(hint);
+    if (error && error.detail) {
+      const detail = document.createElement('span');
+      detail.className = 'error-detail';
+      detail.textContent = error.detail;
+      cell.appendChild(detail);
+    }
   }
   return cell;
 }
@@ -249,15 +260,23 @@ function freshSnowFromResult(days, hourly, nowIso, hours) {
   return Math.round(sum);
 }
 
-function renderTodaySummary(days) {
+function renderTodaySummary(days, options = {}) {
+  const { result = null, stationId = null } = options;
   const box = document.createElement('div');
   box.className = 'favorite-summary';
   const today = days && days.length > 0 ? days[0] : null;
   if (!today) {
     const none = document.createElement('span');
     none.className = 'favorite-summary-none';
-    none.textContent = t('empty.noForecast');
+    const error = stationId ? stationErrorText(result, stationId, 'forecast') : null;
+    none.textContent = error ? error.text : t('empty.noForecast');
     box.appendChild(none);
+    if (error && error.detail) {
+      const detail = document.createElement('span');
+      detail.className = 'error-detail';
+      detail.textContent = error.detail;
+      box.appendChild(detail);
+    }
     return box;
   }
   // A window without any weather code has no label: fall back to the

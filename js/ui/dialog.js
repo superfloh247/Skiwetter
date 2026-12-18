@@ -55,7 +55,7 @@ function dialogButtons(dialog, buttons) {
 
 /**
  * Simple confirm dialog.
- * @param {object} opts { titleKey, messageKey, messageParams, confirmKey, cancelKey, danger }
+ * @param {object} opts { titleKey, messageKey, messageParams, messageText, detailText, confirmKey, cancelKey, danger }
  * @returns {Promise<boolean>}
  */
 export function confirmDialog(opts = {}) {
@@ -66,6 +66,19 @@ export function confirmDialog(opts = {}) {
       const msg = el('p', 'dialog-message');
       msg.textContent = t(opts.messageKey, opts.messageParams || {});
       dialog.appendChild(msg);
+    }
+    // Pre-translated message (a classified provider error).
+    if (opts.messageText) {
+      const msg = el('p', 'dialog-message');
+      msg.textContent = opts.messageText;
+      dialog.appendChild(msg);
+    }
+    if (opts.detailText) {
+      // Technical detail (HTTP status, host, timeout) below the localized text.
+      // Already translated by the caller, so it is rendered as-is.
+      const detail = el('p', 'dialog-detail');
+      detail.textContent = opts.detailText;
+      dialog.appendChild(detail);
     }
     const cancelBtn = el('button', 'button ghost');
     cancelBtn.type = 'button';

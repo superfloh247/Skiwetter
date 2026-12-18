@@ -35,6 +35,10 @@ import en from '../js/i18n/en.js';
 import { installGlobals, makeFakeDocument, makeFakeMatchMedia, makeFakeStorage, TEST_COORDINATE } from './helpers.js';
 import { renderDetail, renderForecastTable, renderStationCard } from '../js/ui/detail.js';
 import { renderFavoriteCard } from '../js/ui/favorites.js';
+import { providerErrorText, stationErrorText } from '../js/ui/errorText.js';
+import { confirmDialog } from '../js/ui/dialog.js';
+import { SOURCE_KEYS } from '../js/core/errors.js';
+import { FetchHttpError, FetchTimeoutError } from '../js/api/fetcher.js';
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -1110,6 +1114,196 @@ test('a today summary without a weather code falls back to the cloudy label', ()
   assert.strictEqual(value.summary, t('favorites.forecastSummary', { temp: '-3…2', weather: t('weather.cloudy') }));
   assert.ok(!value.aria.includes('null'), 'the icon label never shows the literal "null"');
   assert.strictEqual(value.aria, t('a11y.weatherIcon', { condition: t('weather.cloudy') }));
+});
+
+// ---------------------------------------------------------------------------
+// Error messages that name the failing source and reason (REQ-NET-03)
+// ---------------------------------------------------------------------------
+
+const ERROR_STATION = { id: 'n1', name: 'Teststation', elevation: 1200, coordinate: TEST_COORDINATE };
+
+/** Refresh result whose forecast and snow both failed against Open-Meteo/GeoSphere. */
+function failedResult() {
+  return {
+    fetchedAt: Date.parse('2026-12-08T10:00:00Z'),
+    forecastDays: [{ stationId: 'n1', days: null, cachedAt: null }],
+    snowReadings: [{ stationId: 'n1', reading: null, stale: false }],
+    errors: [
+      {
+        stationId: 'n1',
+        type: 'forecast',
+        message: 'HTTP 429 for https://api.open-meteo.com/v1/forecast',
+        sourceKey: SOURCE_KEYS.openMeteo,
+        reasonKey: 'errors.reason.rateLimited',
+        detail: 'HTTP 429, Retry-After 12 s · api.open-meteo.com',
+      },
+      {
+        stationId: 'n1',
+        type: 'snow',
+        message: 'Offline and no cached SNOWGRID data available',
+        sourceKey: SOURCE_KEYS.geosphere,
+        reasonKey: 'errors.reason.offline',
+        detail: 'Offline and no cached SNOWGRID data available',
+      },
+    ],
+  };
+}
+
+test('stationErrorText names the source and reason in both languages', () => {
+  const result = failedResult();
+
+  const german = renderWithLocale('de', () => stationErrorText(result, 'n1', 'forecast'));
+  assert.strictEqual(german.text, t('errors.stationForecast', {
+    source: t('errors.source.openMeteo'),
+    reason: t('errors.reason.rateLimited'),
+  }));
+  assert.ok(german.text.includes('Open-Meteo'), 'the failing source is named');
+  assert.ok(german.detail.includes('HTTP 429'), 'the technical detail carries the status');
+
+  const english = renderWithLocale('en', () => ({
+    text: stationErrorText(result, 'n1', 'forecast').text,
+    expected: t('errors.stationForecast', {
+      source: t('errors.source.openMeteo'),
+      reason: t('errors.reason.rateLimited'),
+    }),
+  }));
+  assert.strictEqual(english.text, english.expected);
+  assert.notStrictEqual(german.text, english.text, 'the message follows the language');
+
+  // Snow keeps its own prefix and the offline reason.
+  const snow = renderWithLocale('de', () => stationErrorText(result, 'n1', 'snow'));
+  assert.strictEqual(snow.text, t('errors.stationSnow', {
+    source: t('errors.source.geosphere'),
+    reason: t('errors.reason.offline'),
+  }));
+
+  // A station without a recorded error stays an empty state, not an error.
+  assert.strictEqual(stationErrorText(result, 'other', 'forecast'), null);
+  assert.strictEqual(stationErrorText(null, 'n1', 'forecast'), null);
+});
+
+test('stationErrorText degrades to the empty state when the source is unknown', () => {
+  const result = {
+    errors: [{ stationId: 'n1', type: 'forecast', message: 'something odd' }],
+  };
+
+  const { value, warnings } = captureWarnings(() => renderWithLocale('de', () => stationErrorText(result, 'n1', 'forecast')));
+  assert.strictEqual(warnings.length, 0, 'no missing-key warning is emitted');
+  assert.strictEqual(value.text, t('empty.noForecast'), 'the plain empty state is kept');
+  assert.ok(value.detail.includes('something odd'), 'the raw message still explains the failure');
+  assert.ok(!value.text.includes('null'), 'the message never shows the literal "null"');
+});
+
+test('providerErrorText explains a typed fetch error and stays generic otherwise', () => {
+  const rateLimited = renderWithLocale('de', () => {
+    const err = new FetchHttpError(429, CONFIG.endpoints.openMeteoForecast);
+    err.retryAfterMs = 12000;
+    return providerErrorText(err);
+  });
+  assert.strictEqual(rateLimited.text, t('errors.sourceUnavailable', {
+    source: t('errors.source.openMeteo'),
+    reason: t('errors.reason.rateLimited'),
+  }));
+  assert.ok(rateLimited.detail.includes('api.open-meteo.com'), 'the host is named');
+
+  const timeout = renderWithLocale('de', () => providerErrorText(new FetchTimeoutError(CONFIG.endpoints.geosphereBase)));
+  assert.ok(timeout.text.includes(t('errors.reason.timeout')), 'the timeout reason is shown');
+  assert.ok(timeout.detail.includes('Timeout'), 'the detail carries the timeout');
+
+  const unknown = renderWithLocale('de', () => providerErrorText(new Error('something odd')));
+  assert.strictEqual(unknown.text, t('errors.generic'), 'untraceable errors keep the generic text');
+  assert.ok(unknown.detail.length > 0, 'the detail is still shown');
+});
+
+test('station cards explain missing snow with source and reason', () => {
+  const result = failedResult();
+
+  const failed = renderWithLocale('de', (document) => {
+    const card = renderStationCard(ERROR_STATION, result, 0);
+    return {
+      hint: card.querySelector('.snow-nodata-hint').textContent,
+      detail: card.querySelector('.error-detail')?.textContent ?? '',
+    };
+  });
+  assert.strictEqual(failed.hint, t('errors.stationSnow', {
+    source: t('errors.source.geosphere'),
+    reason: t('errors.reason.offline'),
+  }));
+  assert.ok(failed.detail.includes('Offline'), 'the detail line explains the offline failure');
+
+  // Without a recorded error the previous hint stays.
+  const empty = renderWithLocale('de', (document) => {
+    const card = renderStationCard(ERROR_STATION, { snowReadings: [] }, 0);
+    return {
+      hint: card.querySelector('.snow-nodata-hint').textContent,
+      detail: card.querySelector('.error-detail'),
+    };
+  });
+  assert.strictEqual(empty.hint, t('snow.nodataHint'));
+  assert.strictEqual(empty.detail, null, 'no detail line without a recorded error');
+});
+
+test('favorite cards explain missing forecast and snow with source and reason', () => {
+  const fav = { id: 'f1', name: 'Testgebiet', stations: [ERROR_STATION] };
+  const result = failedResult();
+
+  const card = renderWithLocale('de', (document) => {
+    const rendered = renderFavoriteCard(fav, result, {});
+    return {
+      summary: rendered.querySelector('.favorite-summary-none').textContent,
+      hint: rendered.querySelector('.snow-nodata-hint').textContent,
+      details: rendered.querySelectorAll('.error-detail').map((node) => node.textContent),
+    };
+  });
+
+  assert.strictEqual(card.summary, t('errors.stationForecast', {
+    source: t('errors.source.openMeteo'),
+    reason: t('errors.reason.rateLimited'),
+  }));
+  assert.strictEqual(card.hint, t('errors.stationSnow', {
+    source: t('errors.source.geosphere'),
+    reason: t('errors.reason.offline'),
+  }));
+  assert.strictEqual(card.details.length, 2, 'both failures carry a detail line');
+});
+
+test('an empty forecast table names the failing source', () => {
+  const result = failedResult();
+
+  const failed = renderWithLocale('de', () => {
+    const table = renderForecastTable(null, ERROR_STATION, { result, stationId: 'n1' });
+    return table.children[1].children[0].children[0].textContent;
+  });
+  assert.strictEqual(failed, t('errors.stationForecast', {
+    source: t('errors.source.openMeteo'),
+    reason: t('errors.reason.rateLimited'),
+  }));
+
+  const plain = renderWithLocale('de', () => {
+    const table = renderForecastTable(null, ERROR_STATION);
+    return table.children[1].children[0].children[0].textContent;
+  });
+  assert.strictEqual(plain, t('empty.noForecast'), 'without a recorded error the empty state stays');
+});
+
+test('confirm dialogs show the technical detail line', () => {
+  const info = providerErrorText(new FetchHttpError(503, CONFIG.endpoints.overpassInstances[0]));
+
+  const rendered = renderWithLocale('de', (document) => {
+    confirmDialog({
+      titleKey: 'errors.unavailable',
+      messageText: info.text,
+      detailText: info.detail,
+    });
+    return {
+      message: document.body.querySelector('.dialog-message').textContent,
+      detail: document.body.querySelector('.dialog-detail').textContent,
+    };
+  });
+
+  assert.strictEqual(rendered.message, info.text, 'the classified message is shown');
+  assert.strictEqual(rendered.detail, info.detail, 'the detail line is rendered as-is');
+  assert.ok(rendered.detail.includes('HTTP 503'), 'the detail carries the status');
 });
 
 // ---------------------------------------------------------------------------

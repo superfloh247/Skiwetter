@@ -49,6 +49,15 @@ import {
   OverpassUnavailableError,
 } from '../js/api/overpass.js';
 import { reverseGeocode } from '../js/api/nominatim.js';
+import {
+  describeError,
+  detailOf,
+  errorFor,
+  reasonOf,
+  REASON_KEYS,
+  sourceOf,
+  SOURCE_KEYS,
+} from '../js/core/errors.js';
 import { CACHE_PREFIX, cacheGet, cacheGetStale, cacheSet } from '../js/core/cache.js';
 import {
   loadFavorites,
@@ -1149,7 +1158,13 @@ test('fetchStationSnow returns no reading when every source fails', async () => 
   });
 
   const result = await fetchStationSnow(snowStation(), deps);
-  assert.deepStrictEqual(result, { reading: null, stale: false });
+  assert.strictEqual(result.reading, null);
+  assert.strictEqual(result.stale, false);
+  // Every failing provider is recorded so the UI can name source and reason.
+  assert.deepStrictEqual(
+    result.failures.map((err) => err.message),
+    ['SNOWGRID endpoint unavailable', 'Open-Meteo endpoint unavailable']
+  );
 });
 
 test('fetchStationSnow ignores readings without a depth or timestamp', async () => {
@@ -1161,7 +1176,10 @@ test('fetchStationSnow ignores readings without a depth or timestamp', async () 
   });
 
   const result = await fetchStationSnow(snowStation(), deps);
-  assert.deepStrictEqual(result, { reading: null, stale: false }, 'nothing is fabricated');
+  assert.strictEqual(result.reading, null, 'nothing is fabricated');
+  assert.strictEqual(result.stale, false);
+  // The providers answered, they only returned unusable values: no failure.
+  assert.deepStrictEqual(result.failures, []);
 });
 
 test('isFresh applies per-kind age thresholds', () => {
@@ -1327,7 +1345,13 @@ test('fetchStationSnow offline without cache reports no data instead of inventin
   };
 
   const result = await fetchStationSnow(snowStation(), deps);
-  assert.deepStrictEqual(result, { reading: null, stale: false });
+  assert.strictEqual(result.reading, null);
+  assert.strictEqual(result.stale, false);
+  // Offline without cache: each source is reported as an offline failure.
+  assert.strictEqual(result.failures.length, 3, 'SYNOP, SNOWGRID and Open-Meteo are reported');
+  for (const err of result.failures) {
+    assert.match(err.message, /^Offline and no cached .* available$/);
+  }
 });
 
 test('SOURCE_LABELS maps kinds to i18n keys', () => {
@@ -2280,6 +2304,179 @@ test('reverseGeocode dedupes concurrent identical requests', async () => {
 
   assert.strictEqual(calls, 1, 'identical in-flight requests are single-flight');
   assert.deepStrictEqual(a, b);
+});
+
+// ---------------------------------------------------------------------------
+// Error classification (REQ-NET-03)
+// ---------------------------------------------------------------------------
+
+test('sourceOf resolves the data source from the request URL', () => {
+  assert.strictEqual(
+    sourceOf(new FetchHttpError(500, CONFIG.endpoints.openMeteoForecast)),
+    'openMeteo'
+  );
+  assert.strictEqual(
+    sourceOf(new FetchHttpError(502, CONFIG.endpoints.overpassInstances[1])),
+    'overpass'
+  );
+  assert.strictEqual(
+    sourceOf(new FetchHttpError(400, CONFIG.endpoints.nominatimReverse)),
+    'nominatim'
+  );
+  assert.strictEqual(
+    sourceOf(new FetchHttpError(500, `${CONFIG.endpoints.geosphereBase}/block/gfs/2026`)),
+    'geosphere'
+  );
+});
+
+test('fetchJson attaches the URL to network errors so the source stays traceable', async () => {
+  const url = `${CONFIG.endpoints.geosphereBase}/block/snowgrid_cl-v2-1d-1km`;
+  let err = null;
+  try {
+    await fetchJson(url, {}, {
+      fetchImpl: () => Promise.reject(new TypeError('Failed to fetch')),
+      sleepImpl: async () => {},
+      maxRetries: 0,
+    });
+  } catch (caught) {
+    err = caught;
+  }
+
+  assert.ok(err instanceof TypeError, 'the network error is rethrown');
+  assert.strictEqual(err.url, url, 'the request URL is attached');
+  assert.strictEqual(sourceOf(err), 'geosphere', 'a network failure names its data source');
+  assert.strictEqual(reasonOf(err), 'network');
+});
+
+test('sourceOf falls back to the message for plain provider errors', () => {
+  assert.strictEqual(sourceOf(new Error('Open-Meteo endpoint unavailable')), 'openMeteo');
+  assert.strictEqual(sourceOf(new Error('SNOWGRID endpoint unavailable')), 'geosphere');
+  assert.strictEqual(sourceOf(new Error('SYNOP station lookup failed')), 'geosphere');
+  assert.strictEqual(sourceOf(new Error('all overpass instances failed')), 'overpass');
+  assert.strictEqual(sourceOf(new Error('Nominatim rate limited')), 'nominatim');
+  assert.strictEqual(sourceOf(new Error('something odd')), null, 'untraceable errors stay null');
+  assert.strictEqual(sourceOf(null), null);
+});
+
+test('sourceOf recognises an aggregated Overpass failure', () => {
+  const err = new OverpassUnavailableError(
+    'https://overpass-api.de/api/interpreter: HTTP 504; https://overpass.kumi.systems/api/interpreter: timeout'
+  );
+  assert.strictEqual(sourceOf(err), 'overpass');
+});
+
+test('reasonOf maps typed fetch errors to the failure reason', () => {
+  const http429 = new FetchHttpError(429, CONFIG.endpoints.openMeteoForecast);
+  http429.retryAfterMs = 12000;
+  assert.strictEqual(reasonOf(http429), 'rateLimited');
+  assert.strictEqual(reasonOf(new FetchHttpError(503, CONFIG.endpoints.openMeteoForecast)), 'serverError');
+  assert.strictEqual(reasonOf(new FetchHttpError(403, CONFIG.endpoints.openMeteoForecast)), 'requestRejected');
+  assert.strictEqual(reasonOf(new FetchTimeoutError(CONFIG.endpoints.openMeteoForecast)), 'timeout');
+
+  const aborted = new Error('The operation was aborted');
+  aborted.name = 'AbortError';
+  assert.strictEqual(reasonOf(aborted), 'timeout');
+
+  assert.strictEqual(reasonOf(new Error('Offline and no cached forecast available')), 'offline');
+  assert.strictEqual(reasonOf(new TypeError('fetch failed')), 'network', 'a fetch TypeError is a network error');
+  assert.strictEqual(reasonOf(new Error('Open-Meteo response missing elevation value')), 'badResponse');
+  assert.strictEqual(reasonOf(new Error('something odd')), 'unexpected');
+  assert.strictEqual(reasonOf(null), 'unexpected');
+});
+
+test('reasonOf classifies an aggregated Overpass failure by its status codes', () => {
+  assert.strictEqual(
+    reasonOf(new OverpassUnavailableError('overpass-api.de: HTTP 429')),
+    'rateLimited'
+  );
+  assert.strictEqual(
+    reasonOf(new OverpassUnavailableError('overpass-api.de: HTTP 504')),
+    'serverError'
+  );
+  assert.strictEqual(
+    reasonOf(new OverpassUnavailableError('overpass-api.de: connection reset')),
+    'network'
+  );
+  assert.strictEqual(
+    reasonOf(
+      new OverpassUnavailableError(
+        'All Overpass instances failed: overpass-api.de: Failed to fetch | ' +
+        'overpass.private.coffee: Unexpected token \'<\', "<?xml…" is not XML'
+      )
+    ),
+    'network',
+    'a transport failure dominates a malformed response from another instance'
+  );
+});
+
+test('detailOf describes the failure without leaking query strings', () => {
+  const http429 = new FetchHttpError(429, CONFIG.endpoints.openMeteoForecast);
+  http429.retryAfterMs = 12000;
+  const detail = detailOf(http429);
+  assert.ok(detail.includes('HTTP 429'), `status is present: ${detail}`);
+  assert.ok(detail.includes('Retry-After 12 s'), `retry hint is present: ${detail}`);
+  assert.ok(detail.includes('api.open-meteo.com'), `host is present: ${detail}`);
+
+  assert.strictEqual(
+    detailOf(new FetchTimeoutError(CONFIG.endpoints.openMeteoForecast)),
+    `Timeout ${CONFIG.timeoutMs} ms · api.open-meteo.com`
+  );
+
+  // Full URLs are replaced by their hostnames so the line stays readable.
+  const url = `${CONFIG.endpoints.openMeteoForecast}?latitude=47&longitude=9&hourly=a,b,c`;
+  const raw = detailOf(new Error(`HTTP 500 for ${url}`));
+  assert.ok(!raw.includes('latitude'), 'query parameters are stripped');
+  assert.ok(raw.includes('api.open-meteo.com'), 'the host is kept');
+  assert.ok(raw.includes('HTTP 500'), 'the status is kept');
+
+  const aggregated = detailOf(
+    new OverpassUnavailableError(
+      `All Overpass instances failed: ${CONFIG.endpoints.overpassInstances[0]}: HTTP 504 for ${CONFIG.endpoints.overpassInstances[0]}`
+    )
+  );
+  assert.ok(aggregated.includes('overpass-api.de'), 'the instance host is kept');
+  assert.ok(!aggregated.includes('/api/interpreter'), 'paths are dropped');
+
+  const long = 'x'.repeat(300);
+  const capped = detailOf(new Error(long));
+  assert.ok(capped.endsWith('…'), 'a capped detail is marked');
+  assert.strictEqual(capped.length, 161, 'the detail is capped at 160 characters plus the ellipsis');
+});
+
+test('describeError returns keys that exist in both dictionaries', () => {
+  const info = describeError(new FetchHttpError(429, CONFIG.endpoints.openMeteoForecast));
+  assert.strictEqual(info.sourceKey, SOURCE_KEYS.openMeteo);
+  assert.strictEqual(info.reasonKey, REASON_KEYS.rateLimited);
+  assert.ok(info.detail.length > 0);
+
+  for (const key of Object.values(SOURCE_KEYS)) {
+    assert.ok(key in de, `${key} missing from the German dictionary`);
+    assert.ok(key in en, `${key} missing from the English dictionary`);
+  }
+  for (const key of Object.values(REASON_KEYS)) {
+    assert.ok(key in de, `${key} missing from the German dictionary`);
+    assert.ok(key in en, `${key} missing from the English dictionary`);
+  }
+
+  // Anything untraceable degrades to unknown/unexpected instead of throwing.
+  const unknown = describeError(new Error('something odd'));
+  assert.strictEqual(unknown.sourceKey, SOURCE_KEYS.unknown);
+  assert.strictEqual(unknown.reasonKey, REASON_KEYS.unexpected);
+  assert.strictEqual(describeError(null).sourceKey, SOURCE_KEYS.unknown);
+});
+
+test('errorFor finds the recorded error for one station and type', () => {
+  const result = {
+    errors: [
+      { stationId: 'a', type: 'forecast', sourceKey: SOURCE_KEYS.openMeteo },
+      { stationId: 'a', type: 'snow', sourceKey: SOURCE_KEYS.geosphere },
+      { stationId: 'b', type: 'forecast', sourceKey: SOURCE_KEYS.openMeteo },
+    ],
+  };
+  assert.strictEqual(errorFor(result, 'a', 'snow').sourceKey, SOURCE_KEYS.geosphere);
+  assert.strictEqual(errorFor(result, 'b', 'snow'), null);
+  assert.strictEqual(errorFor(null, 'a', 'forecast'), null);
+  assert.strictEqual(errorFor({ errors: [] }, 'a', 'forecast'), null);
 });
 
 // ---------------------------------------------------------------------------

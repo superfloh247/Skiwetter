@@ -189,9 +189,11 @@ Stable IDs.
   favorite); forecast 3 h; snow data 1 h (SYNOP/SNOWGRID) and 3 h (Open-Meteo
   snow_depth). Cache in localStorage under versioned keys.
 - **REQ-NET-03** On provider failure or offline: show the last cached data with an
-  "as of {timestamp}" label; if no cache exists, show localized "No data" with a
-  short explanation. Rate limits (429/Retry-After) trigger backoff, never UI errors
-  for transient cases.
+  "as of {timestamp}" label; if no cache exists, show a localized message naming the
+  data source that failed and the reason (rate limit, timeout, network error, server
+  error, rejected request, unexpected response, offline), plus a technical detail line
+  (HTTP status, host or timeout). Rate limits (429/Retry-After) trigger backoff, never
+  UI errors for transient cases; the reason is only shown once retries are exhausted.
 
 ### 2.9 PWA & iOS
 

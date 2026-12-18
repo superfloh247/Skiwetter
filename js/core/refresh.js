@@ -4,6 +4,7 @@
 import { fetchForecast } from '../api/openMeteo.js';
 import { processForecast } from './forecast.js';
 import { fetchStationSnow } from './snow.js';
+import { describeError } from './errors.js';
 
 // Guard set of favorite ids currently refreshing (REQ-PTR-01).
 const REFRESH_IN_FLIGHT = new Set();
@@ -48,16 +49,37 @@ export async function refreshFavorite(fav, deps = {}) {
       }
     } catch (err) {
       forecastDays.push({ stationId: station.id, days: null, cachedAt: null });
-      errors.push({ stationId: station.id, type: 'forecast', message: String(err && err.message || err) });
+      errors.push({
+        stationId: station.id,
+        type: 'forecast',
+        message: String(err && err.message || err),
+        ...describeError(err),
+      });
     }
 
     // Snow per station via the T17 priority chain.
     try {
       const snow = await doFetchSnow(station, deps);
       snowReadings.push({ stationId: station.id, ...snow });
+      // No reading at all means every snow source failed; record the first
+      // failure so the UI can name the source and reason (REQ-NET-03).
+      if (!snow.reading && Array.isArray(snow.failures) && snow.failures.length > 0) {
+        const err = snow.failures[0];
+        errors.push({
+          stationId: station.id,
+          type: 'snow',
+          message: String(err && err.message || err),
+          ...describeError(err),
+        });
+      }
     } catch (err) {
       snowReadings.push({ stationId: station.id, reading: null, stale: false });
-      errors.push({ stationId: station.id, type: 'snow', message: String(err && err.message || err) });
+      errors.push({
+        stationId: station.id,
+        type: 'snow',
+        message: String(err && err.message || err),
+        ...describeError(err),
+      });
     }
   }
 

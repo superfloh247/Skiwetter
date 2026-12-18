@@ -41,6 +41,9 @@ export async function fetchStationSnow(station, deps = {}) {
   const offline = deps.offline ?? isOffline();
 
   const candidates = [];
+  // Every provider that could not deliver data; used to explain "No data"
+  // with the source and reason (REQ-NET-03).
+  const failures = [];
 
   // 1. SYNOP (measured): nearest qualifying station.
   const synopStation = findStation(
@@ -54,6 +57,7 @@ export async function fetchStationSnow(station, deps = {}) {
     if (offline) {
       const entry = cacheGetStale(synopKey, cacheDeps(deps));
       synop = entry && entry.value ? entry.value : null;
+      if (!synop) failures.push(new Error('Offline and no cached SYNOP data available'));
     } else {
       const cached = cacheGet(synopKey, cacheDeps(deps));
       synop = cached && cached.value ? cached.value : null;
@@ -63,10 +67,11 @@ export async function fetchStationSnow(station, deps = {}) {
           if (synop) {
             cacheSet(synopKey, synop, CONFIG.ttl.snowHours * HOUR_MS, cacheDeps(deps));
           }
-        } catch {
+        } catch (err) {
           // Provider failure: serve the expired entry (REQ-NET-03).
           const staleEntry = cacheGetStale(synopKey, cacheDeps(deps));
           synop = staleEntry && staleEntry.value ? staleEntry.value : null;
+          if (!synop) failures.push(err);
         }
       }
     }
@@ -90,6 +95,7 @@ export async function fetchStationSnow(station, deps = {}) {
   if (offline) {
     const entry = cacheGetStale(snowgridKey, cacheDeps(deps));
     snowgrid = entry && entry.value ? entry.value : null;
+    if (!snowgrid) failures.push(new Error('Offline and no cached SNOWGRID data available'));
   } else {
     const snowgridCached = cacheGet(snowgridKey, cacheDeps(deps));
     snowgrid = snowgridCached && snowgridCached.value ? snowgridCached.value : null;
@@ -101,9 +107,10 @@ export async function fetchStationSnow(station, deps = {}) {
         if (snowgrid) {
           cacheSet(snowgridKey, snowgrid, CONFIG.ttl.snowHours * HOUR_MS, cacheDeps(deps));
         }
-      } catch {
+      } catch (err) {
         const staleEntry = cacheGetStale(snowgridKey, cacheDeps(deps));
         snowgrid = staleEntry && staleEntry.value ? staleEntry.value : null;
+        if (!snowgrid) failures.push(err);
       }
     }
   }
@@ -126,6 +133,7 @@ export async function fetchStationSnow(station, deps = {}) {
   if (offline) {
     const entry = cacheGetStale(omKey, cacheDeps(deps));
     om = entry && entry.value ? entry.value : null;
+    if (!om) failures.push(new Error('Offline and no cached Open-Meteo snow data available'));
   } else {
     const omCached = cacheGet(omKey, cacheDeps(deps));
     om = omCached && omCached.value ? omCached.value : null;
@@ -142,9 +150,10 @@ export async function fetchStationSnow(station, deps = {}) {
           om = latest;
           cacheSet(omKey, om, CONFIG.ttl.snowModelHours * HOUR_MS, cacheDeps(deps));
         }
-      } catch {
+      } catch (err) {
         const staleEntry = cacheGetStale(omKey, cacheDeps(deps));
         om = staleEntry && staleEntry.value ? staleEntry.value : null;
+        if (!om) failures.push(err);
       }
     }
   }
@@ -161,7 +170,7 @@ export async function fetchStationSnow(station, deps = {}) {
   }
 
   if (candidates.length === 0) {
-    return { reading: null, stale: false };
+    return { reading: null, stale: false, failures };
   }
 
   // Prefer the freshest reading that is within its freshness threshold;

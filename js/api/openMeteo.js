@@ -73,7 +73,7 @@ export async function fetchForecast({ lat, lon, elevation, days = 7 }, deps = {}
     if (entry && entry.value) {
       return { ...entry.value, cachedAt: entry.cachedAt };
     }
-    throw new Error('Offline and no cached forecast available');
+    throw new Error('Offline and no cached Open-Meteo forecast available');
   }
 
   const cached = cacheGet(key, cacheDeps(deps));

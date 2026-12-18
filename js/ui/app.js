@@ -20,6 +20,7 @@ import { renderDetail } from './detail.js';
 import { setupPullToRefresh } from './ptr.js';
 import { openPicker } from './picker.js';
 import { confirmDialog, promptName, editStationCoords, chooseCandidate } from './dialog.js';
+import { providerErrorText } from './errorText.js';
 import { identifyResort } from '../core/geo.js';
 import { fetchSkiAreaData } from '../api/overpass.js';
 import { detectStations } from '../core/stations.js';
@@ -155,12 +156,14 @@ function render() {
     showScreen(state.screen);
   } catch (err) {
     console.error('Skiwetter: screen render failed.', err);
-    renderFatalError('errors.generic');
+    renderFatalError(err);
   }
 }
 
 // Fatal error screen: never a blank page; user-facing text only via t().
-function renderFatalError(messageKey) {
+// When the failure comes from a provider, the message names the data source
+// and the reason (REQ-NET-03); otherwise the generic text is shown.
+function renderFatalError(err) {
   if (ptrCleanup) {
     ptrCleanup();
     ptrCleanup = null;
@@ -179,8 +182,20 @@ function renderFatalError(messageKey) {
 
   const message = document.createElement('p');
   message.className = 'fatal-error-message';
-  message.textContent = t(messageKey);
-  root.appendChild(message);
+  if (err instanceof Error) {
+    const info = providerErrorText(err);
+    message.textContent = info.text;
+    root.appendChild(message);
+    if (info.detail) {
+      const detail = document.createElement('p');
+      detail.className = 'fatal-error-detail';
+      detail.textContent = info.detail;
+      root.appendChild(detail);
+    }
+  } else {
+    message.textContent = t('errors.generic');
+    root.appendChild(message);
+  }
 
   const reloadButton = document.createElement('button');
   reloadButton.type = 'button';
@@ -373,9 +388,11 @@ async function startAddFlow(coords) {
   try {
     const { candidates, selected } = await identifyResort({ lat, lon });
     if (candidates.length === 0) {
+      // Overpass answered but found no ski area around the position.
       await confirmDialog({
         titleKey: 'errors.unavailable',
-        messageKey: 'errors.generic',
+        messageKey: 'errors.noResortFound',
+        messageParams: { source: t('errors.source.overpass') },
         confirmKey: 'dialog.ok',
       });
       showScreen('favorites');
@@ -385,10 +402,12 @@ async function startAddFlow(coords) {
       titleKey: 'picker.candidates',
       candidates,
     }));
-  } catch {
+  } catch (err) {
+    const info = providerErrorText(err);
     await confirmDialog({
       titleKey: 'errors.unavailable',
-      messageKey: 'errors.generic',
+      messageText: info.text,
+      detailText: info.detail,
       confirmKey: 'dialog.ok',
     });
     showScreen('favorites');
@@ -520,7 +539,7 @@ export async function initApp() {
     }
   } catch (err) {
     console.error('Skiwetter: initialization failed.', err);
-    renderFatalError('errors.generic');
+    renderFatalError(err);
   }
 }
 

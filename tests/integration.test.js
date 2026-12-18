@@ -1026,8 +1026,13 @@ test('refreshFavorite offline without cache reports errors instead of inventing 
   assert.strictEqual(result.forecastDays[0].cachedAt, null);
   assert.strictEqual(result.snowReadings[0].reading, null);
   assert.strictEqual(result.snowReadings[0].stale, false);
-  assert.strictEqual(result.errors.length, 1, 'the missing forecast is reported');
+  assert.strictEqual(result.errors.length, 2, 'the missing forecast and snow are reported');
   assert.strictEqual(result.errors[0].type, 'forecast');
+  assert.strictEqual(result.errors[0].sourceKey, 'errors.source.openMeteo');
+  assert.strictEqual(result.errors[0].reasonKey, 'errors.reason.offline');
+  assert.strictEqual(result.errors[1].type, 'snow');
+  assert.strictEqual(result.errors[1].sourceKey, 'errors.source.geosphere');
+  assert.strictEqual(result.errors[1].reasonKey, 'errors.reason.offline');
 });
 
 test('refreshAll refreshes favorites without concurrent overlap', async () => {
